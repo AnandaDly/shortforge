@@ -85,4 +85,8 @@ Use structured JSON for fields the workflow checks and optionally companion Mark
 | Post-production plan | Sound cues, edit instructions, caption tracks or caption plan, asset inventory where applicable, review checks and outstanding manual steps. |
 | Publishing package | Target ID, platform copy, caption plan or track, cover guidance, credits, export plan, upload checklist, and guidance verification status with source and date when verified. |
 
-For optional deliverables that are inapplicable, record a reason against the affected stage. Store rendered media and source files outside JSON. Signature details and executable schemas are implementation work under [the plan](09_IMPLEMENTATION_PLAN.md).
+For optional deliverables that are inapplicable, record a reason against the affected stage. Store rendered media and source files outside JSON. The implementation plan tracks the remaining post-production and publishing contracts. [Implementation plan](09_IMPLEMENTATION_PLAN.md)
+
+### Creative contract 1
+
+The installed bundle includes the exact fields, dependency rules, and timing checks for versioned research, evidence, script, direction, continuity, storyboard and voice records. Post-production and publishing retain the planned contracts above. [Bundled creative artifact contract](../skills/shortforge/references/creative-contract.md)

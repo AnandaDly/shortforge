@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "kind": "research",
+  "content_type": "factual",
+  "positioning": "Show physical explanations for familiar sights using one original diagram.",
+  "audience_need": "Curious adults who remember color but not optics.",
+  "premise": "Begin with a real blue sky and trace what redirects sunlight.",
+  "selection_reason": "The opening image and payoff can both be produced with the planned materials.",
+  "pillars": [
+    "Physics of everyday light"
+  ],
+  "ideas": [
+    {
+      "id": "main",
+      "angle": "How blue light reaches your eyes",
+      "audience_fit": "Curious adults who remember color but not optics.",
+      "originality": "Begin with a real blue sky and trace what redirects sunlight.",
+      "hook_potential": "Follow one ray to see how blue light reaches your eyes.",
+      "visual_potential": "Leave the diagram center clear and place the eye icon away from the main beam.",
+      "evidence_need": "Check which wavelengths scatter more and trace the sightline.",
+      "feasibility": "Produce with the source and shot notes listed in the storyboard."
+    }
+  ],
+  "selected_idea": "main"
+}

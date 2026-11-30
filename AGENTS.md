@@ -1,7 +1,7 @@
 # ShortForge repository instructions
 
 - Start with [the PRD](docs/02_PRD.md) and [the implementation plan](docs/09_IMPLEMENTATION_PLAN.md). Read the owning specification before changing its behavior. Update the owning specification and affected acceptance checks when requirements change.
-- Follow the milestone scope and review gates in the implementation plan. The current authorization covers Milestone 2.
+- Follow the milestone scope and review gates in the implementation plan. The current authorization covers Milestone 3.
 - Maintain one portable Agent Skills bundle in `skills/shortforge/`. Keep `SKILL.md` focused on discovery, routing, and workflow rules. Load stage references on demand. Preserve Codex and Claude Code compatibility.
 - Prefer Python 3.11+ and its standard library. Use portable filesystem paths, UTF-8 text, and temporary test workspaces. Keep the default workflow free of external media-generation dependencies.
 - Persist gate decisions and exact artifact versions through the workflow CLI. Preserve approved history and invalidate only recorded dependents. Keep local workspaces, credentials, and user media out of commits.

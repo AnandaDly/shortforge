@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "kind": "continuity",
+  "entries": [
+    {
+      "id": "hall",
+      "type": "environment",
+      "description": "Cold apartment corridor with one fixed practical lamp.",
+      "anchor": "Original scene design, establish in shot-1.",
+      "restrictions": "Keep the light source fixed across all three scenes."
+    },
+    {
+      "id": "door",
+      "type": "prop",
+      "description": "Dark door with one brass latch and number.",
+      "anchor": "Original prop design, latch visible in shot-2.",
+      "restrictions": "The latch stays shut and the door remains closed during the reveal."
+    }
+  ]
+}

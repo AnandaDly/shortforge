@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "kind": "voice",
+  "casting": [
+    {
+      "id": "narrator",
+      "qualities": "Warm, restrained documentary guide with a clear midrange",
+      "language_or_accent": "English, accessible conversational diction",
+      "audition": "Air molecules scatter blue light more strongly than red light.",
+      "voice_design": "Design a warm English documentary narrator with measured curiosity and precise scientific diction for a short educational sky explainer."
+    }
+  ],
+  "direction": "Ask as a genuine observation. Put weight on blue and red without speeding up. Let eyes settle just before the match cut.",
+  "recording_notes": "Record dry takes in a quiet room and compare the estimated pauses before editing.",
+  "pronunciations": [
+    {
+      "term": "molecules",
+      "guidance": "MOL-uh-kyoolz"
+    }
+  ],
+  "turns": [
+    {
+      "segment_id": "beat-1",
+      "text": "Why is the sky blue?",
+      "speaker": "narrator",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "delivery": "Ask as a genuine observation."
+    },
+    {
+      "segment_id": "beat-2",
+      "text": "Air molecules scatter blue light more strongly than red light.",
+      "speaker": "narrator",
+      "start_ms": 6500,
+      "end_ms": 13000,
+      "delivery": "Put weight on blue and red without speeding up."
+    },
+    {
+      "segment_id": "beat-3",
+      "text": "Some scattered blue light reaches your eyes from across the sky.",
+      "speaker": "narrator",
+      "start_ms": 13000,
+      "end_ms": 19500,
+      "delivery": "Let eyes settle just before the match cut."
+    }
+  ],
+  "provider_format": {
+    "status": "not_requested"
+  }
+}

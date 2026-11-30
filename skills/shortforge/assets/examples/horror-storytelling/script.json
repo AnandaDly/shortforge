@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "kind": "script",
+  "language": "en",
+  "idea_id": "main",
+  "structure": "Setup → suspicious reassurance → spatial twist",
+  "payoff": "The voice moves behind the listener while the door stays closed.",
+  "hooks": [
+    {
+      "id": "first",
+      "opening": "The door called me by name.",
+      "category": "story-driven",
+      "promise": "Find out why the door's reply comes from the wrong place."
+    },
+    {
+      "id": "alternate",
+      "opening": "I heard my neighbor twice.",
+      "category": "emotional",
+      "promise": "Reveal why familiar reassurance becomes frightening."
+    }
+  ],
+  "selected_hook": "first",
+  "speakers": [
+    {
+      "id": "narrator",
+      "role": "narrator"
+    },
+    {
+      "id": "neighbor",
+      "role": "offscreen neighbor"
+    }
+  ],
+  "timing_basis": "estimated",
+  "speech_timing": {
+    "unit": "words",
+    "units_per_minute": 150
+  },
+  "segments": [
+    {
+      "id": "beat-1",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "speaker": "narrator",
+      "text": "The door called me by name.",
+      "purpose": "Establish the impossible sound",
+      "visual_intent": "Keep the brass door closed and centered",
+      "spoken_units": 6,
+      "pause_ms": 300,
+      "claims": []
+    },
+    {
+      "id": "beat-2",
+      "start_ms": 6500,
+      "end_ms": 13000,
+      "speaker": "neighbor",
+      "text": "It's only me. Don't turn around.",
+      "purpose": "Offer reassurance that turns into a warning",
+      "visual_intent": "Frame the unmoving latch and the listener's hand",
+      "spoken_units": 6,
+      "pause_ms": 300,
+      "claims": []
+    },
+    {
+      "id": "beat-3",
+      "start_ms": 13000,
+      "end_ms": 19500,
+      "speaker": "narrator",
+      "text": "Then it said it from behind me.",
+      "purpose": "Reveal the second location",
+      "visual_intent": "Hold the door in frame as the listener turns away",
+      "spoken_units": 7,
+      "pause_ms": 300,
+      "claims": []
+    }
+  ]
+}

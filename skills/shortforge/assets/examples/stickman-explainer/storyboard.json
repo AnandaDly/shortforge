@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "kind": "storyboard",
+  "timing_basis": "estimated",
+  "scenes": [
+    {
+      "id": "shot-1",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "segment_ids": [
+        "beat-1"
+      ],
+      "continuity_ids": [],
+      "purpose": "Show the problem without exposition",
+      "subject": "Stick figure and an escaping note",
+      "action": "Follow the note as it slips past two places",
+      "environment": "Flat desk diagram",
+      "composition": "Two empty trays outboard and a clear central silhouette",
+      "framing": "Wide vertical frame",
+      "lighting": "Flat off-white",
+      "camera": "Front-on 2D",
+      "movement": "Quick rightward pan",
+      "transition": "Hard cut on note edge",
+      "asset_source": "original vector illustration",
+      "image_prompt": "Minimal 2D stick figure chasing one apricot sticky note past two trays, graphite strokes, off-white vertical frame, generous clean margins.",
+      "video_prompt": "Minimal 2D stick figure chasing one apricot sticky note past two trays, graphite strokes, off-white vertical frame, generous clean margins. Movement: Quick rightward pan. Keep action: Follow the note as it slips past two places."
+    },
+    {
+      "id": "shot-2",
+      "start_ms": 6500,
+      "end_ms": 13000,
+      "segment_ids": [
+        "beat-2"
+      ],
+      "continuity_ids": [],
+      "purpose": "Make the metaphor visible",
+      "subject": "Apricot note and one landing tray",
+      "action": "A tray rises directly under the falling note",
+      "environment": "Same desk baseline",
+      "composition": "Tray centered, figure left",
+      "framing": "Medium",
+      "lighting": "Flat off-white",
+      "camera": "Front-on 2D",
+      "movement": "Follow the falling note",
+      "transition": "Match the note across a straight cut",
+      "asset_source": "2d animation",
+      "image_prompt": "Simple graphite-line desk tray catches one apricot note in clean off-white negative space, keep the prior line weight.",
+      "video_prompt": "Simple graphite-line desk tray catches one apricot note in clean off-white negative space, keep the prior line weight. Movement: Follow the falling note. Keep action: A tray rises directly under the falling note."
+    },
+    {
+      "id": "shot-3",
+      "start_ms": 13000,
+      "end_ms": 19500,
+      "segment_ids": [
+        "beat-3"
+      ],
+      "continuity_ids": [],
+      "purpose": "Give the audience a concrete action",
+      "subject": "Stick figure placing the same note",
+      "action": "Hand places it and releases it, briefly holding the pose",
+      "environment": "Same desk",
+      "composition": "One center tray, room above for captions",
+      "framing": "Medium",
+      "lighting": "Flat off-white",
+      "camera": "Front-on 2D",
+      "movement": "Locked",
+      "transition": "Hold cleanly on the tray",
+      "asset_source": "original vector illustration",
+      "image_prompt": "Graphite stick figure placing one apricot sticky note into a single tray, vertical editorial illustration, no text.",
+      "video_prompt": "Graphite stick figure placing one apricot sticky note into a single tray, vertical editorial illustration, no text. Movement: Locked. Keep action: Hand places it and releases it, briefly holding the pose."
+    }
+  ],
+  "variants": {
+    "tiktok": {
+      "timing_basis": "estimated",
+      "scenes": [
+        {
+          "id": "shot-1",
+          "start_ms": 0,
+          "end_ms": 4000,
+          "segment_ids": [
+            "beat-1"
+          ],
+          "continuity_ids": [],
+          "purpose": "Show the problem without exposition",
+          "subject": "Stick figure and an escaping note",
+          "action": "Follow the note as it slips past two places",
+          "environment": "Flat desk diagram",
+          "composition": "Two empty trays outboard and a clear central silhouette",
+          "framing": "Wide vertical frame",
+          "lighting": "Flat off-white",
+          "camera": "Front-on 2D",
+          "movement": "Quick rightward pan",
+          "transition": "Hard cut on note edge",
+          "asset_source": "original vector illustration",
+          "image_prompt": "Minimal 2D stick figure chasing one apricot sticky note past two trays, graphite strokes, off-white vertical frame, generous clean margins.",
+          "video_prompt": "Minimal 2D stick figure chasing one apricot sticky note past two trays, graphite strokes, off-white vertical frame, generous clean margins. Movement: Quick rightward pan. Keep action: Follow the note as it slips past two places."
+        },
+        {
+          "id": "shot-2",
+          "start_ms": 4000,
+          "end_ms": 8000,
+          "segment_ids": [
+            "beat-2"
+          ],
+          "continuity_ids": [],
+          "purpose": "Make the metaphor visible",
+          "subject": "Apricot note and one landing tray",
+          "action": "A tray rises directly under the falling note",
+          "environment": "Same desk baseline",
+          "composition": "Tray centered, figure left",
+          "framing": "Medium",
+          "lighting": "Flat off-white",
+          "camera": "Front-on 2D",
+          "movement": "Follow the falling note",
+          "transition": "Match the note across a straight cut",
+          "asset_source": "2d animation",
+          "image_prompt": "Simple graphite-line desk tray catches one apricot note in clean off-white negative space, keep the prior line weight.",
+          "video_prompt": "Simple graphite-line desk tray catches one apricot note in clean off-white negative space, keep the prior line weight. Movement: Follow the falling note. Keep action: A tray rises directly under the falling note."
+        },
+        {
+          "id": "shot-3",
+          "start_ms": 8000,
+          "end_ms": 12000,
+          "segment_ids": [
+            "beat-3"
+          ],
+          "continuity_ids": [],
+          "purpose": "Give the audience a concrete action",
+          "subject": "Stick figure placing the same note",
+          "action": "Hand places it and releases it, briefly holding the pose",
+          "environment": "Same desk",
+          "composition": "One center tray, room above for captions",
+          "framing": "Medium",
+          "lighting": "Flat off-white",
+          "camera": "Front-on 2D",
+          "movement": "Locked",
+          "transition": "Hold cleanly on the tray",
+          "asset_source": "original vector illustration",
+          "image_prompt": "Graphite stick figure placing one apricot sticky note into a single tray, vertical editorial illustration, no text.",
+          "video_prompt": "Graphite stick figure placing one apricot sticky note into a single tray, vertical editorial illustration, no text. Movement: Locked. Keep action: Hand places it and releases it, briefly holding the pose."
+        }
+      ]
+    }
+  }
+}

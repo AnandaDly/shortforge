@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "kind": "voice",
+  "casting": [
+    {
+      "id": "narrator",
+      "qualities": "Friendly peer with lively verbs and clean consonants",
+      "language_or_accent": "English, conversational",
+      "audition": "Try giving every new note one landing pad.",
+      "voice_design": "Design a clear English peer narrator with easy warmth and playful emphasis for a concise illustrated explainer."
+    }
+  ],
+  "direction": "Sound amused at the scramble. Stress one, then leave room for the tray. Make the two instructions separate beats.",
+  "recording_notes": "Record dry takes in a quiet room and compare the estimated pauses before editing.",
+  "pronunciations": [],
+  "turns": [
+    {
+      "segment_id": "beat-1",
+      "text": "Where did that idea go?",
+      "speaker": "narrator",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "delivery": "Sound amused at the scramble."
+    },
+    {
+      "segment_id": "beat-2",
+      "text": "Try giving every new note one landing pad.",
+      "speaker": "narrator",
+      "start_ms": 6500,
+      "end_ms": 13000,
+      "delivery": "Stress one, then leave room for the tray."
+    },
+    {
+      "segment_id": "beat-3",
+      "text": "Capture first. Sort later.",
+      "speaker": "narrator",
+      "start_ms": 13000,
+      "end_ms": 19500,
+      "delivery": "Make the two instructions separate beats."
+    }
+  ],
+  "provider_format": {
+    "status": "not_requested"
+  },
+  "variants": {
+    "tiktok": {
+      "turns": [
+        {
+          "segment_id": "beat-1",
+          "text": "Where did that idea go?",
+          "speaker": "narrator",
+          "start_ms": 0,
+          "end_ms": 4000,
+          "delivery": "Sound amused at the scramble."
+        },
+        {
+          "segment_id": "beat-2",
+          "text": "Try giving every new note one landing pad.",
+          "speaker": "narrator",
+          "start_ms": 4000,
+          "end_ms": 8000,
+          "delivery": "Stress one, then leave room for the tray."
+        },
+        {
+          "segment_id": "beat-3",
+          "text": "Capture first. Sort later.",
+          "speaker": "narrator",
+          "start_ms": 8000,
+          "end_ms": 12000,
+          "delivery": "Make the two instructions separate beats."
+        }
+      ]
+    }
+  }
+}

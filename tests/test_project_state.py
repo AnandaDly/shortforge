@@ -23,7 +23,7 @@ class ProjectTests(unittest.TestCase):
         self.source = self.workspace / "bản nháp.txt"
         self.source.write_text("Synthetic fixture", encoding="utf-8")
         self.project = Project(self.workspace, "sample")
-        self.project.initialize(0)
+        self.project.initialize(0, creative=False)
 
     def revision(self):
         return self.project.status()["revision"]
@@ -52,7 +52,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(report["configuration"]["domain_versions"]["voice"], 1)
         self.assertEqual(report["next"]["stage"], "brief")
         with self.assertRaisesRegex(StateError, "already exists"):
-            self.project.initialize(0)
+            self.project.initialize(0, creative=False)
         for identifier in ("../other", "D:elsewhere", "con", "x/y", "Bad"):
             with self.subTest(identifier=identifier), self.assertRaises(StateError):
                 Project(self.workspace, identifier)
@@ -66,7 +66,7 @@ class ProjectTests(unittest.TestCase):
             "config": {"voice": {"accent": "fixture"}},
         }), encoding="utf-8")
         self.project = Project(self.workspace, "configured")
-        self.project.initialize(0, channel=profile)
+        self.project.initialize(0, creative=False, channel=profile)
         profile.unlink()
         old = self.project.status()["configuration"]
         self.assertEqual(old["base"]["voice"]["accent"], "fixture")

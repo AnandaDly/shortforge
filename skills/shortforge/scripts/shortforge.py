@@ -37,6 +37,7 @@ def main(argv=None):
         "manual-task": "record or update manual work",
         "retire-artifact": "retire a current artifact version and keep its history",
         "migrate": "upgrade a schema 1 project to schema 2",
+        "enable-creative": "adopt the structured creative approval contract on an existing project",
     }
     entries = {name: commands.add_parser(name, help=help, description=help) for name, help in help_text.items()}
     for name, command in entries.items():
@@ -89,6 +90,8 @@ def main(argv=None):
             result = project.status()
         elif args.command == "migrate":
             result = project.migrate(args.expected_revision)
+        elif args.command == "enable-creative":
+            result = project.enable_creative(args.expected_revision)
         elif args.command in ("init", "reconfigure"):
             layers = {name: getattr(args, name) for name in ("preset_id", "preset_file", "channel", "video")}
             if args.command == "init":

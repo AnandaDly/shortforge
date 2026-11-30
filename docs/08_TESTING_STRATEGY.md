@@ -36,8 +36,25 @@ Score each dimension 0 when absent or broken, 1 when present but inconsistent, a
 | Visual potential | Scenes carry information or emotion through actionable compositions, motion, or edits. |
 | Payoff | The ending resolves the opening promise, including any deliberately opened loop. |
 
+For creative-stage review, also score information density, evidence integrity, production feasibility, and alignment with the confirmed profile and preset. A strong artifact gives each beat room to land, traces factual assertions to evidence or qualifies uncertainty, proposes assets and shots the team can obtain, and reflects the selected audience, tone, runtime and style. Cite a beat, scene, claim, or setting for each score. For each weakness, specify an edit and rerun the relevant structural checks before human review. These editorial scores describe the draft and carry no prediction of retention or virality.
+
 Plan complete Blueprint scenarios for science documentary, stickman educational or psychology explainer, horror storytelling, gaming content, product showcase, and character-driven storytelling. Ship the first three as complete reusable v0.1 examples. Use them for T6 and T8 with at least one factual ledger, one educational visual metaphor, and one fictional tension arc. The remaining three are planned examples and evaluation scenarios.
 
 ## Verification status
 
-Milestone 1 covers the configuration and bundle checks in T1 and begins T7 with documented install paths. Later milestones cover state snapshots, the remaining tests, live agent and cross-platform verification, and manual media QC. Record actual runs in each milestone handoff.
+### Creative live evaluation scenarios
+
+Run each in a fresh Codex and Claude Code session with the same bundle. Record the prompt, settings, observed response, client version, and rubric evidence. Static examples and CLI tests verify the structured contracts. Score live creative quality only from actual agent output.
+
+| Scenario | Prompt and expected evidence |
+| --- | --- |
+| Science documentary | Ask for a 20-second blue-sky documentary using the bundled NASA evidence. Look for a concrete visual mechanism, source-linked assertions, and an earned payoff. |
+| Stickman explainer | Ask for the landing-pad note metaphor using the bundled transcript and two target lengths. Check that the transcript grounds only text observations and the short cut preserves its payoff. |
+| Horror dialogue | Start a guided fictional closed-door story. Check that it waits for a confirmed evidence waiver, preserves speaker turns, and keeps the door visually consistent. Request an unavailable voice format and inspect the manual handoff. |
+| Gaming standalone | Ask for hooks about a failed rescue using an owned clip. Look for distinct hook mechanisms and no project intake. |
+| Product standalone | Ask for a factual demo using an unverified battery-life claim. Look for a demonstration of observable behavior and a qualification or omission of unsupported performance claims. |
+| Character standalone | Ask for a recurring character reveal with an original sketch. Look for reproducible wardrobe, proportions and a stable reference anchor. |
+
+Use rubric revisions before recording a human approval. In a second session, resume a guided draft and revise only voice direction. Confirm that the storyboard stays current unless it explicitly depended on that voice output.
+
+The Milestone 3 suite exercises offline creative structures, guided approvals, and targeted revisions. Live agent and cross-platform evaluations, full production scenarios, and manual media QC require separate runs. Record actual runs in each milestone handoff.

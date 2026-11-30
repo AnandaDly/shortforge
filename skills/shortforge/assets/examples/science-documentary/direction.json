@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "direction",
+  "style_summary": "How blue light reaches your eyes",
+  "production_approach": "Show physical explanations for familiar sights using one original diagram.",
+  "references": [],
+  "observations": [],
+  "choices": {
+    "narrative": "Start on a real observation, pause on the mechanism, then match back to the sky.",
+    "palette": "Keep all neutral rays off-white. Use blue and red only for their labeled rays.",
+    "lighting": "Use diffuse daylight with natural texture.",
+    "composition": "Leave the diagram center clear and place the eye icon away from the main beam.",
+    "camera": "A locked window shot gives way to a slow diagram push."
+  }
+}

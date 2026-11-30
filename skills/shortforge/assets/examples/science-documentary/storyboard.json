@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "kind": "storyboard",
+  "timing_basis": "estimated",
+  "scenes": [
+    {
+      "id": "shot-1",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "segment_ids": [
+        "beat-1"
+      ],
+      "continuity_ids": [],
+      "purpose": "Open on a real patch of sky",
+      "subject": "Blue sky through a window",
+      "action": "Let a dark window frame lead upward to blue",
+      "environment": "Quiet room at midday",
+      "composition": "Window frame near lower edge; no direct sun",
+      "framing": "Medium wide",
+      "lighting": "Diffuse daylight",
+      "camera": "Locked tripod",
+      "movement": "Static",
+      "transition": "Match blue patch to diagram",
+      "asset_source": "original footage"
+    },
+    {
+      "id": "shot-2",
+      "start_ms": 6500,
+      "end_ms": 13000,
+      "segment_ids": [
+        "beat-2"
+      ],
+      "continuity_ids": [],
+      "purpose": "Explain selective scattering",
+      "subject": "Labelled beam, air molecules, blue and red ray marks",
+      "action": "Show more blue arrows redirecting than red ones",
+      "environment": "Slate diagram plane",
+      "composition": "Separate both colors using labels and unequal arrow counts",
+      "framing": "Full diagram",
+      "lighting": "Flat graphic",
+      "camera": "Orthographic diagram view",
+      "movement": "Slow push into the air cluster",
+      "transition": "Cut on the blue arrow",
+      "asset_source": "original vector diagram",
+      "image_prompt": "Vertical flat editorial vector illustration, pale sunlight beam entering a slate air field, sparse red arrows and more blue arrows redirecting, open space for separately added labels, no logos.",
+      "video_prompt": "Vertical flat editorial vector illustration, pale sunlight beam entering a slate air field, sparse red arrows and more blue arrows redirecting, open space for separately added labels, no logos. Movement: Slow push into the air cluster. Keep action: Show more blue arrows redirecting than red ones."
+    },
+    {
+      "id": "shot-3",
+      "start_ms": 13000,
+      "end_ms": 19500,
+      "segment_ids": [
+        "beat-3"
+      ],
+      "continuity_ids": [],
+      "purpose": "Resolve the sightline",
+      "subject": "Blue arrow and observer eye icon",
+      "action": "Track one redirected blue arrow to the observer, then match to the window blue",
+      "environment": "Same diagram plane",
+      "composition": "Observer off the direct solar beam",
+      "framing": "Medium diagram",
+      "lighting": "Flat graphic",
+      "camera": "Orthographic to original window angle",
+      "movement": "Follow the blue arrow briefly",
+      "transition": "Match to the opening sky",
+      "asset_source": "motion graphics",
+      "image_prompt": "Vertical slate vector diagram, a single blue arrow turns toward an observer icon outside the direct beam, clear diagram margins.",
+      "video_prompt": "Vertical slate vector diagram, a single blue arrow turns toward an observer icon outside the direct beam, clear diagram margins. Movement: Follow the blue arrow briefly. Keep action: Track one redirected blue arrow to the observer, then match to the window blue."
+    }
+  ]
+}

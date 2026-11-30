@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "kind": "research",
+  "content_type": "hypothetical",
+  "positioning": "Use a stick character to make a small process visible immediately.",
+  "audience_need": "Busy creators who lose notes in scattered places.",
+  "premise": "A hypothetical desk chaos story illustrates assigning one inbox for new notes.",
+  "selection_reason": "The opening image and payoff can both be produced with the planned materials.",
+  "pillars": [
+    "Small organization experiments"
+  ],
+  "ideas": [
+    {
+      "id": "main",
+      "angle": "One shelf for ideas",
+      "audience_fit": "Busy creators who lose notes in scattered places.",
+      "originality": "A hypothetical desk chaos story illustrates assigning one inbox for new notes.",
+      "hook_potential": "Show one simple place to put notes before sorting.",
+      "visual_potential": "One idea per frame, with a consistent desk baseline.",
+      "evidence_need": "Demonstrate the stated premise without treating it as empirical evidence.",
+      "feasibility": "Produce with the source and shot notes listed in the storyboard."
+    }
+  ],
+  "selected_idea": "main"
+}

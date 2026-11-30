@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "kind": "evidence",
+  "evidence": [
+    {
+      "evidence_id": "nasa-sky",
+      "source_locator": "https://spaceplace.nasa.gov/blue-sky/en/ — The Short Answer and atmosphere diagram",
+      "title": "NASA Space Place — Why Is the Sky Blue?",
+      "accessed_at": "2026-11-30",
+      "finding": "NASA explains that molecules in the atmosphere redirect sunlight and scatter shorter blue wavelengths more strongly than longer red wavelengths. Redirected blue light reaches the viewer from the sky."
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "blue-scattering",
+      "text": "Air molecules scatter blue light more strongly than red light.",
+      "status": "verified",
+      "evidence_ids": [
+        "nasa-sky"
+      ]
+    },
+    {
+      "claim_id": "blue-sightline",
+      "text": "Some scattered blue light reaches a viewer from different directions in the sky.",
+      "status": "verified",
+      "evidence_ids": [
+        "nasa-sky"
+      ]
+    }
+  ]
+}

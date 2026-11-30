@@ -1,0 +1,15 @@
+{
+  "config": {
+    "platform": {
+      "targets": [
+        "youtube-shorts",
+        "tiktok"
+      ],
+      "overrides": {
+        "tiktok": {
+          "target_duration_ms": 12000
+        }
+      }
+    }
+  }
+}

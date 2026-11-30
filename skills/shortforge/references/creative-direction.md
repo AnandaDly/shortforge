@@ -1,0 +1,9 @@
+# Reference-driven creative direction
+
+Inventory supplied images, screenshots, videos, URLs, transcripts, storyboards, existing channel assets, and written descriptions. Record the locator, rights status, actual access and inspected modalities. If a URL only yields a title or transcript, record partial access and the text modality. Request a screenshot, clip, or description when it could materially change the result.
+
+Separate an inspected observation, a user description, and an unknown. Put original choices in the proposed direction section. Use a locator such as a timecode, frame, page, or line for each observation. A transcript can support observations about wording and narrative structure. Composition, palette, lighting, editing cadence, camera motion, and audible delivery need corresponding visual, motion, or audio evidence. Describe a creator's account of these qualities as user-supplied.
+
+Select the dimensions that serve the project. Consider narrative structure, composition, art style, palette, light, camera behavior, rhythm, captions, sound, narration, and continuity. For each, convert what you learned into a distinct production choice and describe its practical implementation. Derive a visual principle, then choose your own subject framing, palette, timing, and design details. Clear reuse rights before relying on a borrowed asset. Retain uncertainty about usage rights where it could affect production.
+
+Return a direction sheet with the viewing intention, useful reference observations, original choices and execution limits. For recurring use, export only reusable preferences to the custom preset envelope with `schema_version`, `id`, `label`, and `config`. Preserve the reference inventory as project material. Validate the preset with the profile resolver before reusing it. [Preset and profile guidance](profiles.md)

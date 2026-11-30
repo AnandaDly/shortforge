@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "kind": "script",
+  "language": "en",
+  "idea_id": "main",
+  "structure": "Observation → invisible mechanism → return to the real sky",
+  "payoff": "Blue light scattered toward the viewer makes a cloudless patch appear blue.",
+  "hooks": [
+    {
+      "id": "first",
+      "opening": "Why is the sky blue?",
+      "category": "demonstration",
+      "promise": "Follow one ray to see how blue light reaches your eyes."
+    },
+    {
+      "id": "alternate",
+      "opening": "Look away from the Sun. Where did this blue light come from?",
+      "category": "curiosity",
+      "promise": "Show how light traveling in another direction reaches a viewer."
+    }
+  ],
+  "selected_hook": "first",
+  "speakers": [
+    {
+      "id": "narrator",
+      "role": "narrator"
+    }
+  ],
+  "timing_basis": "estimated",
+  "speech_timing": {
+    "unit": "words",
+    "units_per_minute": 150
+  },
+  "segments": [
+    {
+      "id": "beat-1",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "speaker": "narrator",
+      "text": "Why is the sky blue?",
+      "purpose": "Open on the real view",
+      "visual_intent": "Look up through a window",
+      "spoken_units": 5,
+      "pause_ms": 300,
+      "claims": []
+    },
+    {
+      "id": "beat-2",
+      "start_ms": 6500,
+      "end_ms": 13000,
+      "speaker": "narrator",
+      "text": "Air molecules scatter blue light more strongly than red light.",
+      "purpose": "Explain the mechanism",
+      "visual_intent": "Use labeled rays scattering in several directions",
+      "spoken_units": 10,
+      "pause_ms": 300,
+      "claims": [
+        {
+          "claim_id": "blue-scattering",
+          "framing": "asserted"
+        }
+      ]
+    },
+    {
+      "id": "beat-3",
+      "start_ms": 13000,
+      "end_ms": 19500,
+      "speaker": "narrator",
+      "text": "Some scattered blue light reaches your eyes from across the sky.",
+      "purpose": "Answer the opening question",
+      "visual_intent": "Match a blue arrow to the viewer's sightline",
+      "spoken_units": 11,
+      "pause_ms": 300,
+      "claims": [
+        {
+          "claim_id": "blue-sightline",
+          "framing": "asserted"
+        }
+      ]
+    }
+  ]
+}

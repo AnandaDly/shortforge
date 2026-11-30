@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "kind": "voice",
+  "casting": [
+    {
+      "id": "narrator",
+      "qualities": "Intimate, breath steady until the final beat",
+      "language_or_accent": "English, close conversational diction",
+      "audition": "The door called me by name.",
+      "voice_design": "Design an intimate English horror narrator, restrained and observant, for a short suspense story with a spatial reveal."
+    },
+    {
+      "id": "neighbor",
+      "qualities": "Familiar reassurance with a small unsettling pause",
+      "language_or_accent": "English, conversational and quiet",
+      "audition": "It's only me. Don't turn around.",
+      "voice_design": "Design an ordinary, reassuring English neighbor voice that can shift into a soft, controlled warning for a fictional horror short."
+    }
+  ],
+  "direction": "Close and matter-of-fact. Pause after me, then deliver the warning softly. Slow down on behind me.",
+  "recording_notes": "Record dry takes in a quiet room and compare the estimated pauses before editing.",
+  "pronunciations": [],
+  "turns": [
+    {
+      "segment_id": "beat-1",
+      "text": "The door called me by name.",
+      "speaker": "narrator",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "delivery": "Close and matter-of-fact."
+    },
+    {
+      "segment_id": "beat-2",
+      "text": "It's only me. Don't turn around.",
+      "speaker": "neighbor",
+      "start_ms": 6500,
+      "end_ms": 13000,
+      "delivery": "Pause after me, then deliver the warning softly."
+    },
+    {
+      "segment_id": "beat-3",
+      "text": "Then it said it from behind me.",
+      "speaker": "narrator",
+      "start_ms": 13000,
+      "end_ms": 19500,
+      "delivery": "Slow down on behind me."
+    }
+  ],
+  "provider_format": {
+    "status": "unavailable",
+    "reason": "The requested local interface and its model-specific syntax are unconfirmed. Use the clean turns and human-readable delivery."
+  }
+}

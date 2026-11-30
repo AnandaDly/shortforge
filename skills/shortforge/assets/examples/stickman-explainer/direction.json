@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "direction",
+  "style_summary": "One shelf for ideas",
+  "production_approach": "Use a stick character to make a small process visible immediately.",
+  "references": [
+    {
+      "id": "rough-explainer",
+      "kind": "transcript",
+      "access": "inspected",
+      "locator": "reference-transcript.txt",
+      "rights": "cleared",
+      "modalities": ["text"]
+    }
+  ],
+  "observations": [
+    {
+      "dimension": "narrative",
+      "basis": "observed",
+      "reference_id": "rough-explainer",
+      "locator": "lines 1–3",
+      "modality": "text",
+      "note": "The rough draft starts with an organization problem and ends by proposing a single holding place."
+    }
+  ],
+  "choices": {
+    "narrative": "Open on frantic note chasing, interrupt with a clean match to a landing pad, then repeat at controlled speed.",
+    "composition": "One idea per frame, with a consistent desk baseline.",
+    "palette": "Graphite figure and off-white background. Accent the current note in apricot.",
+    "editing_rhythm": "One simple change per phrase, followed by one hold."
+  }
+}

@@ -47,7 +47,7 @@ class ProjectRefinementTests(unittest.TestCase):
             "audience": {"description": "Curious visitors"},
             "visual": {"style": "watercolor"},
         }}), encoding="utf-8")
-        self.project.initialize(0, channel=custom)
+        self.project.initialize(0, creative=False, channel=custom)
         custom.unlink()
         self.record("brief", domains=["editing@1"])
         self.record("brief", "visual-test", "sample", domains=["visual@1"])
@@ -76,7 +76,7 @@ class ProjectRefinementTests(unittest.TestCase):
         self.assertEqual(self.status()["configuration"]["base"]["content"]["language"], "en")
 
     def test_blocking_tasks_prevent_approval_and_require_confirmed_waiver(self):
-        self.project.initialize(0)
+        self.project.initialize(0, creative=False)
         self.record("brief")
         self.task(blocking=True)
         status = self.status()
@@ -93,7 +93,7 @@ class ProjectRefinementTests(unittest.TestCase):
                          ["open", "waived"])
 
     def test_nonblocking_handoff_can_finish_checkpoints(self):
-        self.project.initialize(0)
+        self.project.initialize(0, creative=False)
         for stage in ("brief", "research", "script", "direction", "storyboard", "post", "package"):
             self.record(stage)
             artifacts = [f"{stage}@1"]
@@ -108,7 +108,7 @@ class ProjectRefinementTests(unittest.TestCase):
         self.assertEqual(self.status()["open_manual_tasks"][0]["task_id"], "manual")
 
     def test_required_outputs_reopen_completion_after_revision(self):
-        self.project.initialize(0)
+        self.project.initialize(0, creative=False)
         self.record("brief")
         self.task(blocking=True, requires_output=True)
         with self.assertRaisesRegex(StateError, "requires"):
@@ -133,7 +133,7 @@ class ProjectRefinementTests(unittest.TestCase):
         self.approve("brief", "brief@3")
 
     def test_completion_without_artifact_requires_a_note(self):
-        self.project.initialize(0)
+        self.project.initialize(0, creative=False)
         self.task()
         with self.assertRaisesRegex(StateError, "completion note"):
             self.task(status="done")
@@ -141,7 +141,7 @@ class ProjectRefinementTests(unittest.TestCase):
         self.assertIn("pronunciation", self.status()["manual_task_history"][-1]["record"]["completion_note"])
 
     def test_retirement_preserves_files_and_invalidates_dependents(self):
-        self.project.initialize(0)
+        self.project.initialize(0, creative=False)
         self.record("brief")
         self.record("brief", "optional", "reference")
         self.approve("brief", "brief@1", "optional@1")
@@ -171,7 +171,7 @@ class ProjectRefinementTests(unittest.TestCase):
             self.approve("brief", "optional@2")
 
     def test_retiring_new_evidence_requires_a_fresh_waiver(self):
-        self.project.initialize(0)
+        self.project.initialize(0, creative=False)
         self.record("brief")
         self.approve("brief", "brief@1")
         self.record("research")

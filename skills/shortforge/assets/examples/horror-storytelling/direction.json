@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "direction",
+  "style_summary": "The door that answers",
+  "production_approach": "Tell fictional hauntings with one repeatable visual rule and a reversal.",
+  "references": [],
+  "observations": [],
+  "choices": {
+    "narrative": "Start with a closed door and end with that same door still locked.",
+    "palette": "Tarnished brass and dim blue, with warmer skin tones kept out of frame.",
+    "lighting": "A fixed practical light leaves the far hall in shadow.",
+    "sound": "Use the same soft spoken voice in two spatial positions during later audio work.",
+    "continuity": "Use the same latch, brass number and static door edge throughout."
+  }
+}

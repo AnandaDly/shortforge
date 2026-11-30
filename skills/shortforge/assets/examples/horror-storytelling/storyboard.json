@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "kind": "storyboard",
+  "timing_basis": "estimated",
+  "scenes": [
+    {
+      "id": "shot-1",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "segment_ids": [
+        "beat-1"
+      ],
+      "continuity_ids": [
+        "hall",
+        "door"
+      ],
+      "purpose": "Establish an ordinary threshold",
+      "subject": "Closed brass-numbered door",
+      "action": "Listener stops a hand short of the handle",
+      "environment": "Dim apartment corridor",
+      "composition": "Door centered with deep negative space on one side",
+      "framing": "Wide",
+      "lighting": "Flicker-free low practical",
+      "camera": "Locked eye level",
+      "movement": "Static",
+      "transition": "Hold into the reply",
+      "asset_source": "original footage",
+      "image_prompt": "Vertical cinematic still of a closed dark apartment door with a tarnished brass number, low blue corridor practical, clean negative space, no visible face.",
+      "video_prompt": "Vertical cinematic still of a closed dark apartment door with a tarnished brass number, low blue corridor practical, clean negative space, no visible face. Movement: Static. Keep action: Listener stops a hand short of the handle."
+    },
+    {
+      "id": "shot-2",
+      "start_ms": 6500,
+      "end_ms": 13000,
+      "segment_ids": [
+        "beat-2"
+      ],
+      "continuity_ids": [
+        "hall",
+        "door"
+      ],
+      "purpose": "Build suspicion",
+      "subject": "Unmoving latch and a hovering hand",
+      "action": "Hold on the closed latch as an offscreen voice replies",
+      "environment": "Same corridor",
+      "composition": "Latch in right third and hand at frame base",
+      "framing": "Close-up",
+      "lighting": "Same practical direction",
+      "camera": "Eye-level insert",
+      "movement": "Very slow push",
+      "transition": "Cut on the hand pulling back",
+      "asset_source": "original footage",
+      "image_prompt": "Close-up of the same tarnished brass door latch, a hesitant hand just below it, blue practical spill, locked door, no text.",
+      "video_prompt": "Close-up of the same tarnished brass door latch, a hesitant hand just below it, blue practical spill, locked door, no text. Movement: Very slow push. Keep action: Hold on the closed latch as an offscreen voice replies."
+    },
+    {
+      "id": "shot-3",
+      "start_ms": 13000,
+      "end_ms": 19500,
+      "segment_ids": [
+        "beat-3"
+      ],
+      "continuity_ids": [
+        "hall",
+        "door"
+      ],
+      "purpose": "Make the direction of the threat legible",
+      "subject": "Listener silhouette and closed door",
+      "action": "Listener begins to turn toward the unseen back of the corridor",
+      "environment": "Same corridor",
+      "composition": "Keep the closed door in background and empty darkness opposite",
+      "framing": "Medium over shoulder",
+      "lighting": "Same cold practical",
+      "camera": "Behind listener",
+      "movement": "Brief measured swivel",
+      "transition": "Cut to black on stopped turn",
+      "asset_source": "original footage",
+      "image_prompt": "Over-shoulder silhouette in a cold hallway, same dark closed door behind the shoulder, foreground opening into black, restrained atmospheric horror.",
+      "video_prompt": "Over-shoulder silhouette in a cold hallway, same dark closed door behind the shoulder, foreground opening into black, restrained atmospheric horror. Movement: Brief measured swivel. Keep action: Listener begins to turn toward the unseen back of the corridor."
+    }
+  ]
+}

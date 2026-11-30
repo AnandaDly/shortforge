@@ -8,7 +8,7 @@ Copy the complete bundle into `.agents/skills/shortforge/` for Codex or `.claude
 
 The entry point identifies whether the user wants a standalone deliverable, a new production project, or a resume or revision. A standalone request loads the relevant creative reference directly. For a persistent project, read workflow guidance, select or inspect the existing mode and stage, and load the references needed for the immediate stage. Use the CLI for durable approvals and state changes.
 
-The release bundle has nine reference modules. Milestone 1 ships the workflow and profiles modules. Until later modules exist, the entry point gives a short inline route for each creative stage and links only to available resources.
+The release bundle plans nine stage reference modules. Milestone 3 adds research, script, direction, storyboard and voice to the existing workflow and profile references, plus a creative field contract loaded for structured artifacts. Post-production and publishing still use short inline routes.
 
 | Reference | Load when working on |
 |---|---|

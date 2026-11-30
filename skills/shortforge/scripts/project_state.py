@@ -11,6 +11,7 @@ import sqlite3
 from uuid import uuid4
 
 from configuration import load_json, patch_resolved, resolve_platform, resolve_with_layers
+from creative import CreativeError, KINDS, has_speech, validate_creative
 
 
 SCHEMA_VERSION = 2
@@ -155,7 +156,7 @@ class Project:
                                      "open a copy with a compatible ShortForge bundle")
                 yield db
 
-    def initialize(self, expected, **layers):
+    def initialize(self, expected, *, creative=True, **layers):
         if type(expected) is not int or expected != 0:
             raise StateError("init requires expected revision 0")
         self._check_paths()
@@ -174,6 +175,8 @@ class Project:
                 snapshot_id = self._snapshot(db, config, identities)
                 db.execute("INSERT INTO project VALUES (?, 1, ?, ?, ?)",
                            (self.project_id, now, now, snapshot_id))
+                if creative:
+                    self._install_creative_contract(db, 0)
         except Exception:
             self.database.unlink(missing_ok=True)
             if self.artifacts.is_dir():
@@ -181,6 +184,23 @@ class Project:
             self.root.rmdir()
             raise
         return {"project_id": self.project_id, "revision": 1, "snapshot_id": snapshot_id}
+
+    @staticmethod
+    def _install_creative_contract(db, revision):
+        db.execute("CREATE TABLE creative_contract (activation_revision INTEGER NOT NULL)")
+        db.execute("INSERT INTO creative_contract VALUES (?)", (revision,))
+
+    @staticmethod
+    def _creative_revision(db):
+        present = db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'creative_contract'").fetchone()
+        return db.execute("SELECT activation_revision FROM creative_contract").fetchone()[0] if present else None
+
+    def enable_creative(self, expected):
+        with self._mutation(expected) as (db, _):
+            if self._creative_revision(db) is not None:
+                raise StateError("creative contract is already enabled")
+            self._install_creative_contract(db, expected)
+        return {"revision": expected + 1, "creative_contract": 1}
 
     @staticmethod
     def _snapshot(db, config, identities, reviewer=None, reason=None):
@@ -393,11 +413,34 @@ class Project:
                 task["effective_status"] = "output_invalid"
         open_tasks = [task for task in tasks if task["effective_status"] in ("open", "output_invalid")]
         stages = self._stages(mode, heads, decisions, invalid, retired_revisions, open_tasks)
+        creative_revision = self._creative_revision(db)
+        if creative_revision is not None:
+            for stage in set(KINDS.values()):
+                entry = stages[stage]
+                decision = entry["last_decision"]
+                if decision and decision["project_revision"] < creative_revision and entry["review_status"] == "approved":
+                    entry["review_status"] = "stale"
+                    if entry["status"] == "approved":
+                        entry["status"] = "stale"
+            board_stage = stages["storyboard"]
+            ready = set(board_stage["artifact_versions"])
+            board = next((row for ref, row in heads.items() if ref in ready and row["kind"] == "storyboard"), None)
+            if board and not any(heads[ref]["kind"] == "voice" for ref in ready):
+                script = next((heads[ref] for ref in board["dependencies"] if ref in heads
+                               and heads[ref]["kind"] == "script"), None)
+                if script and script["ref"] not in invalid:
+                    try:
+                        spoken = has_speech(load_json(self._artifact_path(script["relative_path"])))
+                    except (ValueError, KeyError, TypeError, OSError):
+                        spoken = False
+                    if spoken:
+                        board_stage["missing_kinds"].append("voice")
         registered = {row["relative_path"] for row in artifacts}
         unregistered = sorted(f"artifacts/{path.name}" for path in self.artifacts.iterdir()
                               if f"artifacts/{path.name}" not in registered) if self.artifacts.is_dir() else []
         return {
             **metadata, "schema_version": SCHEMA_VERSION, "configuration": config,
+            "creative_contract": 1 if creative_revision is not None else None,
             "configuration_history": snapshots, "artifacts": artifacts, "decisions": decisions, "stages": stages,
             "stale_artifacts": sorted(invalid & heads.keys()),
             "rejected_artifacts": sorted(ref for stage in stages.values() if stage["review_status"] == "rejected"
@@ -444,6 +487,67 @@ class Project:
             if entry["status"] not in ("approved", "inapplicable"):
                 raise StateError(f"stage {current} must be approved before {stage}")
 
+    def _check_creative_artifact(self, source, kind, stage, dependencies, domains, report):
+        if KINDS[kind] != stage:
+            raise StateError(f"creative kind {kind} belongs to stage {KINDS[kind]}")
+        inputs = {}
+        required = {"script": {"research"}, "storyboard": {"script", "direction"}, "voice": {"script"}}
+        if kind in ("script", "storyboard") and not {"editing", "platform"} <= {
+            ref.split("@")[0] for ref in domains
+        }:
+            raise StateError(f"creative {kind} requires current editing and platform domain references")
+        try:
+            doc = load_json(source)
+            if doc.get("kind") != kind:
+                raise CreativeError(f"JSON kind must match registered kind {kind}")
+            for row in report["artifacts"]:
+                upstream = row["kind"]
+                if row["ref"] not in dependencies or upstream not in KINDS:
+                    continue
+                if upstream in inputs:
+                    raise CreativeError(f"choose one exact {upstream} dependency")
+                inputs[upstream] = load_json(self._artifact_path(row["relative_path"]))
+                if inputs[upstream].get("kind") != upstream:
+                    raise CreativeError(f"dependency {row['ref']} needs a creative {upstream} JSON version")
+            if missing := required.get(kind, set()) - inputs.keys():
+                raise CreativeError(f"declare exact dependencies for {', '.join(sorted(missing))}")
+            validate_creative(doc, inputs=inputs, config=report["configuration"]["base"])
+        except (ValueError, KeyError, TypeError) as error:
+            raise StateError(f"creative {kind}: {error}") from error
+        return doc
+
+    def _check_creative_gate(self, stage, action, scope, kinds, report):
+        if stage not in KINDS.values() or not report["creative_contract"]:
+            return
+        documents = {}
+        reviewed = report["stages"][stage]["artifact_versions"]
+        for row in report["artifacts"]:
+            if row["ref"] in reviewed and row["kind"] in KINDS:
+                kind = row["kind"]
+                if kind in documents:
+                    raise StateError(f"review a single current creative {kind} artifact")
+                documents[kind] = self._check_creative_artifact(
+                    self._artifact_path(row["relative_path"]), kind, stage, row["dependencies"],
+                    row["configuration_dependencies"], report,
+                )
+        if stage == "research" and "research" in documents:
+            factual = documents["research"]["content_type"] in ("factual", "mixed")
+            if factual and action == "skip" and scope == "evidence":
+                raise StateError("factual and mixed stories require evidence")
+            if factual and action == "approve" and not documents.get("evidence", {}).get("claims"):
+                raise StateError("factual and mixed stories require a populated evidence claim ledger")
+        if stage == "storyboard" and "storyboard" in documents:
+            storyboard = next(row for row in report["artifacts"] if row["ref"] in reviewed
+                              and row["kind"] == "storyboard")
+            script = next(row for row in report["artifacts"] if row["ref"] in storyboard["dependencies"]
+                          and row["kind"] == "script")
+            if action == "approve" and has_speech(load_json(self._artifact_path(script["relative_path"]))):
+                if "voice" not in kinds:
+                    raise StateError("storyboard approval requires a voice package for spoken scripts")
+                voice = next(row for row in report["artifacts"] if row["ref"] in reviewed and row["kind"] == "voice")
+                if script["ref"] not in voice["dependencies"]:
+                    raise StateError("voice and storyboard must use the same exact script version")
+
     def record(self, expected, artifact_id, kind, stage, source, depends=(), domains=()):
         _id(artifact_id, "artifact ID")
         if not re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", kind) or len(kind) > 64:
@@ -456,6 +560,12 @@ class Project:
             versions = {row["ref"]: row for row in report["artifacts"]}
             heads = {row["artifact_id"]: row["ref"] for row in versions.values()}
             stale = set(report["stale_artifacts"])
+            if report["creative_contract"] and kind in KINDS and any(
+                row["artifact_id"] != artifact_id and row["kind"] == kind and row["stage_id"] == stage
+                and heads[row["artifact_id"]] == row["ref"] and "retirement" not in row
+                for row in versions.values()
+            ):
+                raise StateError(f"register a new version under the current creative {kind} ID or retire it first")
             prior = [row for row in versions.values() if row["artifact_id"] == artifact_id]
             if prior and (prior[-1]["stage_id"], prior[-1]["kind"]) != (stage, kind):
                 raise StateError("artifact kind and stage must match its original version")
@@ -493,6 +603,12 @@ class Project:
                     output.write(chunk)
                 output.flush()
                 os.fsync(output.fileno())
+            if report["creative_contract"] and kind in KINDS:
+                try:
+                    self._check_creative_artifact(target, kind, stage, dependencies, configuration_dependencies, report)
+                except StateError:
+                    target.unlink()
+                    raise
             now = _now()
             db.execute("INSERT INTO artifacts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                        (artifact_id, version, kind, stage, relative_path, digest.hexdigest(), now,
@@ -538,6 +654,8 @@ class Project:
                 raise StateError("scope is only supported for skip decisions")
             if action == "approve" and entry["missing_kinds"]:
                 raise StateError(f"supply required artifacts first: {', '.join(entry['missing_kinds'])}")
+            if action in ("approve", "skip"):
+                self._check_creative_gate(stage, action, scope, kinds, report)
             decision_id = db.execute(
                 """INSERT INTO decisions(stage_id, action, scope, reviewer, reason, decided_at, project_revision,
                    artifact_versions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",

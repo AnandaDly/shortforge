@@ -92,3 +92,18 @@ Blocking work prevents the affected approval, and resume points to that work bef
 Store reusable profiles under `.shortforge/profiles/`. To move a project, close its writers and copy `.shortforge/projects/<project-id>/` into the same relative location in the destination workspace. Retain the project ID and resume there. The copied database includes the resolved configuration and layer digests, so the original profile files are optional for resume. Keep credentials out of profile inputs, reviewer notes and artifacts.
 
 The release license is pending maintainer approval.
+
+## Creative deliverables
+
+Use `$shortforge` in Codex or `/shortforge` in Claude Code. For standalone work, try “Give me three different visual hooks for a 20-second gaming story about a risky rescue, with a payoff for each.” For a guided project, try “Resume my existing Blueprint and draft the next creative artifact. Show its review set and wait for my decision.” The workflow can handle multiple languages and creative formats. Voice production includes a manual ElevenLabs handoff, and provider-specific text is supplied only when its current model and interface can be verified. [Creative contract](skills/shortforge/references/creative-contract.md) · [Sample projects](skills/shortforge/assets/examples/README.md)
+
+The following commands validate factual script traceability and scene alignment offline from the repository root.
+
+```text
+python skills/shortforge/scripts/validate.py creative skills/shortforge/assets/examples/science-documentary/script.json --input skills/shortforge/assets/examples/science-documentary/research.json --input skills/shortforge/assets/examples/science-documentary/evidence.json
+python skills/shortforge/scripts/validate.py creative skills/shortforge/assets/examples/horror-storytelling/storyboard.json --input skills/shortforge/assets/examples/horror-storytelling/script.json --input skills/shortforge/assets/examples/horror-storytelling/continuity.json
+```
+
+For target-specific constraints, pass `--config` with the resolved configuration JSON from `validate.py resolve`. Guided registration checks the same structure against versioned inputs and the current saved settings. For example, after approving research and evidence, register a script with `--depends research@1 --depends evidence@1 --domain editing@1 --domain platform@1`. Include additional domains when the draft uses them. New projects enforce this contract automatically. Existing projects can adopt it with `enable-creative --workspace . --project demo --expected-revision 3`, using the current revision. Adoption reopens older creative approvals for structured replacement and review.
+
+Review the planned beats, claims, visual feasibility, and spoken copy before approving. Structural validation checks relationships and timing. It cannot determine whether a claim is true or a scene lands with its audience. The bundled science, stickman, and horror examples cover creative stages through voice and storyboard. Post-production and publishing are later milestones.

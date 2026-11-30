@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "kind": "script",
+  "language": "en",
+  "idea_id": "main",
+  "structure": "Problem → visual metaphor → one action",
+  "payoff": "The same wandering note lands in a single tray the next time it appears.",
+  "hooks": [
+    {
+      "id": "first",
+      "opening": "Where did that idea go?",
+      "category": "visual",
+      "promise": "Show one simple place to put notes before sorting."
+    },
+    {
+      "id": "alternate",
+      "opening": "Your ideas need a landing pad.",
+      "category": "problem-driven",
+      "promise": "Replace the scattered sticky notes with one visible capture point."
+    }
+  ],
+  "selected_hook": "first",
+  "speakers": [
+    {
+      "id": "narrator",
+      "role": "narrator"
+    }
+  ],
+  "timing_basis": "estimated",
+  "speech_timing": {
+    "unit": "words",
+    "units_per_minute": 150
+  },
+  "segments": [
+    {
+      "id": "beat-1",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "speaker": "narrator",
+      "text": "Where did that idea go?",
+      "purpose": "Show the familiar problem",
+      "visual_intent": "A stick figure hunts for a lost note",
+      "spoken_units": 5,
+      "pause_ms": 300,
+      "claims": []
+    },
+    {
+      "id": "beat-2",
+      "start_ms": 6500,
+      "end_ms": 13000,
+      "speaker": "narrator",
+      "text": "Try giving every new note one landing pad.",
+      "purpose": "Introduce a metaphor as a suggestion",
+      "visual_intent": "A tray appears under the airborne note",
+      "spoken_units": 8,
+      "pause_ms": 300,
+      "claims": []
+    },
+    {
+      "id": "beat-3",
+      "start_ms": 13000,
+      "end_ms": 19500,
+      "speaker": "narrator",
+      "text": "Capture first. Sort later.",
+      "purpose": "Resolve the action in plain words",
+      "visual_intent": "The same note slides safely into one tray",
+      "spoken_units": 4,
+      "pause_ms": 300,
+      "claims": []
+    }
+  ],
+  "variants": {
+    "tiktok": {
+      "reason": "Twelve-second target keeps the same payoff with shorter holds.",
+      "timing_basis": "estimated",
+      "segments": [
+        {
+          "id": "beat-1",
+          "start_ms": 0,
+          "end_ms": 4000,
+          "speaker": "narrator",
+          "text": "Where did that idea go?",
+          "purpose": "Show the familiar problem",
+          "visual_intent": "A stick figure hunts for a lost note",
+          "spoken_units": 5,
+          "pause_ms": 300,
+          "claims": []
+        },
+        {
+          "id": "beat-2",
+          "start_ms": 4000,
+          "end_ms": 8000,
+          "speaker": "narrator",
+          "text": "Try giving every new note one landing pad.",
+          "purpose": "Introduce a metaphor as a suggestion",
+          "visual_intent": "A tray appears under the airborne note",
+          "spoken_units": 8,
+          "pause_ms": 300,
+          "claims": []
+        },
+        {
+          "id": "beat-3",
+          "start_ms": 8000,
+          "end_ms": 12000,
+          "speaker": "narrator",
+          "text": "Capture first. Sort later.",
+          "purpose": "Resolve the action in plain words",
+          "visual_intent": "The same note slides safely into one tray",
+          "spoken_units": 4,
+          "pause_ms": 300,
+          "claims": []
+        }
+      ]
+    }
+  }
+}

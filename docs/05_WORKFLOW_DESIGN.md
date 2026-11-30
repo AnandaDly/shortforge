@@ -45,6 +45,12 @@ A confirmed retirement removes an exact current version from review sets and inv
 
 Resume offers the earliest incomplete checkpoint and prioritizes its unresolved blocking tasks before approval. Non-blocking work stays visible at handoff. Completion checks required outputs for current, intact versions from the same stage, or records a completion note for work without a required artifact. A reviewer confirms waivers of blocking work. The CLI enforces the stage contract, output validity and recorded confirmation. Evidence, editorial quality, rights, media readiness and paid-operation authorization require separate human review.
 
+## Structured creative checkpoints
+
+New projects use creative contract 1. Already saved Milestone 2 projects can opt in with `enable-creative`. This reopens earlier creative approvals so the project can replace placeholders with structured versions. The existing SQLite version and approval history are preserved. Use a Milestone 3 bundle when working on an opted-in project.
+
+Guided research records the selected idea and content type. Factual and mixed projects need a populated evidence ledger and cannot waive it. Projects with no material factual claims can obtain an evidence waiver when appropriate. A script uses exact research and evidence references. Storyboard uses the exact script, direction and applicable continuity. Voice uses the exact script and can change independently of the visual plan. If the script includes spoken lines, storyboard approval needs voice using that same script. Detailed editorial review remains a human decision.
+
 ## Delivery rules
 
 For each of YouTube Shorts, Instagram Reels and TikTok selected by the user, include title or platform copy, description or post caption, caption guidance and approved timed captions when available, cover guidance, credits, export settings, and an upload checklist. Mark provisional timings as estimates and changing platform guidance as verified with source and date or pending verification. Platform validation checks package completeness and timing structure. Actual playback, caption sync, mix, and rights require human QC for a supplied render. Obtain separate authorization for any future publication operation.

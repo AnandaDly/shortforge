@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "kind": "research",
+  "content_type": "fictional",
+  "positioning": "Tell fictional hauntings with one repeatable visual rule and a reversal.",
+  "audience_need": "Viewers who enjoy quiet, low-gore suspense.",
+  "premise": "The neighbor speaks through a closed door. The same voice then answers from behind the listener.",
+  "selection_reason": "The opening image and payoff can both be produced with the planned materials.",
+  "pillars": [
+    "Impossible rooms"
+  ],
+  "ideas": [
+    {
+      "id": "main",
+      "angle": "The door that answers",
+      "audience_fit": "Viewers who enjoy quiet, low-gore suspense.",
+      "originality": "The neighbor speaks through a closed door. The same voice then answers from behind the listener.",
+      "hook_potential": "Find out why the door's reply comes from the wrong place.",
+      "visual_potential": "A fixed practical light leaves the far hall in shadow.",
+      "evidence_need": "Demonstrate the stated premise without treating it as empirical evidence.",
+      "feasibility": "Produce with the source and shot notes listed in the storyboard."
+    }
+  ],
+  "selected_idea": "main"
+}
