@@ -457,7 +457,16 @@
           "$ref": "#/$defs/ratio"
         },
         "resolution": {
-          "$ref": "#/$defs/resolution"
+          "type": "object",
+          "properties": {
+            "width": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "height": {
+              "$ref": "#/$defs/positiveInteger"
+            }
+          },
+          "additionalProperties": false
         },
         "frame_rate": {
           "$ref": "#/$defs/frameRate"

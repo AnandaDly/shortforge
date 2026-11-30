@@ -127,7 +127,7 @@ class ConfigurationTests(unittest.TestCase):
         resolved = resolve(channel=channel, video=video)
         self.assertEqual(resolved["visual"]["resolution"], {"width": 1080, "height": 1920})
         self.assertEqual(resolved["platform"]["overrides"]["tiktok"]["resolution"]["height"], 1280)
-        with self.assertRaisesRegex(ConfigurationError, "resolution"):
+        with self.assertRaisesRegex(ConfigurationError, "voice_id"):
             resolve(channel=channel)
         with self.assertRaisesRegex(ConfigurationError, "shot_duration"):
             resolve(channel=profile({"editing": {"shot_duration": {"min_ms": 2000, "max_ms": 1000}}}))

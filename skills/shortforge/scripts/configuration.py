@@ -9,6 +9,26 @@ import re
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
+SCHEMA_TYPES = {
+    "object": (dict,), "array": (list,), "string": (str,),
+    "integer": (int,), "number": (int, float), "boolean": (bool,),
+}
+KEYWORDS = {
+    "object": {"properties", "required", "additionalProperties"},
+    "array": {"items", "minItems", "uniqueItems"},
+    "string": {"minLength", "pattern"},
+    "integer": {"minimum", "exclusiveMinimum"},
+    "number": {"minimum", "exclusiveMinimum"},
+    "boolean": set(),
+}
+ANNOTATIONS = {"title", "description", "$comment", "examples", "default",
+               "deprecated", "readOnly", "writeOnly"}
+PLATFORM_FIELDS = {
+    "visual": {"aspect_ratio": "aspect_ratio", "resolution": "resolution", "frame_rate": "frame_rate"},
+    "editing": {"target_duration_ms": "target_duration_ms"},
+    "content": {"cta_style": "cta_style"},
+    "captions": {"caption_style": "style"},
+}
 
 
 class ConfigurationError(ValueError):
@@ -43,26 +63,68 @@ def load_json(path):
 
 @lru_cache(maxsize=1)
 def _schema():
-    return load_json(ASSETS / "config.schema.json")
+    schema = load_json(ASSETS / "config.schema.json")
+    check_schema(schema)
+    return schema
+
+
+def check_schema(schema):
+    """Fail on schema constraints this bundle cannot enforce."""
+    definitions = schema.get("$defs", {})
+
+    def inspect(rules, path, active_refs):
+        if not isinstance(rules, dict):
+            raise ConfigurationError(f"{path}: expected an object schema")
+        keywords = rules.keys() - ANNOTATIONS
+        if path == "schema":
+            keywords -= {"$schema", "$defs"}
+        if "$ref" in keywords:
+            ref = rules["$ref"]
+            if not isinstance(ref, str) or not ref.startswith("#/$defs/"):
+                raise ConfigurationError(f"{path}: expected a local $defs reference")
+            name = ref.removeprefix("#/$defs/")
+            if keywords != {"$ref"} or name not in definitions or name in active_refs:
+                raise ConfigurationError(f"{path}: unsupported $ref or sibling constraint")
+            inspect(definitions[name], f"{path} -> {name}", active_refs | {name})
+            return
+        kind = rules.get("type")
+        if not isinstance(kind, str) or kind not in KEYWORDS:
+            raise ConfigurationError(f"{path}: unsupported schema type {kind!r}")
+        unsupported = keywords - KEYWORDS[kind] - {"type", "const", "enum"}
+        if unsupported:
+            raise ConfigurationError(f"{path}: unsupported schema keywords {', '.join(sorted(unsupported))}")
+        if "additionalProperties" in rules and type(rules["additionalProperties"]) is not bool:
+            raise ConfigurationError(f"{path}: only boolean additionalProperties is supported")
+        if kind == "array" and "items" not in rules:
+            raise ConfigurationError(f"{path}: expected items schema")
+        for name, child in rules.get("properties", {}).items():
+            inspect(child, f"{path}.properties.{name}", active_refs)
+        if "items" in rules:
+            inspect(rules["items"], f"{path}.items", active_refs)
+
+    if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
+        raise ConfigurationError("schema: expected the Draft 2020-12 declaration")
+    inspect(schema, "schema", set())
+    for name, definition in definitions.items():
+        inspect(definition, f"schema.$defs.{name}", {name})
+    override_fields = {field for fields in PLATFORM_FIELDS.values() for field in fields}
+    if definitions["targetOptions"]["properties"].keys() != override_fields:
+        raise ConfigurationError("schema.$defs.targetOptions: fields must match the platform resolver")
 
 
 def _validate(value, rules, path, *, partial=False):
     """Evaluate the JSON Schema keywords used in the bundled schema."""
-    if "$ref" in rules:
+    while "$ref" in rules:
         definition = rules["$ref"].removeprefix("#/$defs/")
         rules = _schema()["$defs"][definition]
 
     kind = rules["type"]
-    kinds = {
-        "object": (dict,), "array": (list,), "string": (str,),
-        "integer": (int,), "number": (int, float), "boolean": (bool,),
-    }
-    if type(value) not in kinds[kind]:
+    if type(value) not in SCHEMA_TYPES[kind]:
         raise ConfigurationError(f"{path}: expected {kind}")
     if "const" in rules and value != rules["const"]:
         raise ConfigurationError(f"{path}: expected {rules['const']}, got {value!r}")
     if "enum" in rules and value not in rules["enum"]:
-        raise ConfigurationError(f"{path}: expected one of {', '.join(rules['enum'])}")
+        raise ConfigurationError(f"{path}: expected one of {rules['enum']!r}")
 
     if kind == "object":
         properties = rules.get("properties", {})
@@ -80,7 +142,7 @@ def _validate(value, rules, path, *, partial=False):
             raise ConfigurationError(f"{path}: expected at least {rules['minItems']} item(s)")
         for index, item in enumerate(value):
             _validate(item, rules["items"], f"{path}[{index}]")
-        if rules.get("uniqueItems") and len(value) != len(set(value)):
+        if rules.get("uniqueItems") and any(item in value[:index] for index, item in enumerate(value)):
             raise ConfigurationError(f"{path}: items must be unique")
     elif kind == "string":
         if len(value) < rules.get("minLength", 0):
@@ -104,6 +166,54 @@ def _validate_config(config, *, partial=False):
     shot_duration = config.get("editing", {}).get("shot_duration", {})
     if {"min_ms", "max_ms"} <= shot_duration.keys() and shot_duration["min_ms"] > shot_duration["max_ms"]:
         raise ConfigurationError("config.editing.shot_duration: min_ms must be at most max_ms")
+    if partial:
+        return
+    visual = config["visual"]
+    if "aspect_ratio" in visual and "resolution" in visual:
+        ratio_width, ratio_height = map(int, visual["aspect_ratio"].split(":"))
+        resolution = visual["resolution"]
+        if ratio_width * resolution["height"] != ratio_height * resolution["width"]:
+            raise ConfigurationError(
+                f"config.visual.aspect_ratio {visual['aspect_ratio']} conflicts with resolution "
+                f"{resolution['width']}x{resolution['height']}; set a matching ratio and dimensions"
+            )
+    if shot_duration.get("min_ms", 0) > config["editing"]["target_duration_ms"]:
+        raise ConfigurationError(
+            "config.editing.shot_duration.min_ms exceeds target_duration_ms; shorten the minimum shot or extend the video"
+        )
+
+
+def editorial_advisory(config):
+    """Report a shot ceiling that is longer than the usable runtime."""
+    editing = config["editing"]
+    if editing.get("shot_duration", {}).get("max_ms", 0) > editing["target_duration_ms"]:
+        return "shot_duration.max_ms exceeds target_duration_ms; keep actual shots within the video runtime"
+    return None
+
+
+def _apply_platform(config, target):
+    override = config["platform"].get("overrides", {}).get(target, {})
+    overlay = {
+        section: {dest: override[source] for source, dest in fields.items() if source in override}
+        for section, fields in PLATFORM_FIELDS.items()
+    }
+    result = merge(config, overlay)
+    try:
+        _validate_config(result)
+    except ConfigurationError as error:
+        raise ConfigurationError(f"platform {target}: {error}") from error
+    return result
+
+
+def resolve_platform(config, target):
+    """Return an independent effective configuration for one selected target."""
+    supported = _schema()["properties"]["platform"]["properties"]["targets"]["items"]["enum"]
+    if target not in supported:
+        raise ConfigurationError(f"unsupported platform {target!r}; choose from {', '.join(supported)}")
+    _validate_config(config)
+    if target not in config["platform"]["targets"]:
+        raise ConfigurationError(f"platform {target!r} is not selected; add it to platform.targets")
+    return _apply_platform(config, target)
 
 
 def validate_layer(data, kind):
@@ -163,4 +273,7 @@ def resolve(*, preset_id=None, preset=None, channel=None, video=None):
         if layer is not None:
             result = merge(result, layer["config"])
     _validate_config(result)
+    for target in result["platform"]["targets"]:
+        if target in result["platform"].get("overrides", {}):
+            _apply_platform(result, target)
     return result

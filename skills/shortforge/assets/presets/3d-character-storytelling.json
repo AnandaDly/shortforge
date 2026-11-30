@@ -12,10 +12,43 @@
         "#46365B",
         "#EAB98D",
         "#77A7A1"
+      ],
+      "continuity": {
+        "visual": "track silhouette, wardrobe, prop scale and facial cues",
+        "characters": "Reuse the approved character model and wardrobe across all scenes."
+      },
+      "asset_sources": [
+        "original character models",
+        "licensed environments"
       ]
     },
     "editing": {
-      "rhythm": "allow time for character reactions and changes in emotion"
+      "rhythm": "allow time for character reactions and changes in emotion",
+      "transition": "cut on eyelines and reserve holds for reactions",
+      "shot_duration": {
+        "min_ms": 1600,
+        "max_ms": 5500
+      }
+    },
+    "content": {
+      "storytelling_frameworks": [
+        "emotional arc"
+      ],
+      "hook_preferences": [
+        "story-driven"
+      ]
+    },
+    "voice": {
+      "delivery": "characterful and paced around reactions",
+      "words_per_minute": 140
+    },
+    "audio": {
+      "music": "light melodic motifs that follow emotional beats",
+      "ambient": "scene-specific spatial ambience",
+      "effects": "foley for gestures and prop interactions"
+    },
+    "captions": {
+      "style": "dialogue captions with speaker distinction when needed"
     }
   }
 }

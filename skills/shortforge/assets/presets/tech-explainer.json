@@ -12,10 +12,42 @@
         "#1B2532",
         "#E3EFF7",
         "#4AC3F2"
+      ],
+      "continuity": {
+        "visual": "keep labels, settings and device framing consistent"
+      },
+      "asset_sources": [
+        "original screen captures",
+        "bench footage"
       ]
     },
     "editing": {
-      "rhythm": "alternate concrete demonstrations and concise explanation"
+      "rhythm": "alternate concrete demonstrations and concise explanation",
+      "transition": "cut on interaction from input to visible response",
+      "shot_duration": {
+        "min_ms": 1200,
+        "max_ms": 4800
+      }
+    },
+    "content": {
+      "storytelling_frameworks": [
+        "problem–solution"
+      ],
+      "hook_preferences": [
+        "contrarian"
+      ]
+    },
+    "voice": {
+      "delivery": "matter-of-fact, with deliberate demonstration pauses",
+      "words_per_minute": 150
+    },
+    "audio": {
+      "music": "minimal electronic bed",
+      "ambient": "light studio or desk tone",
+      "effects": "real interface and object-handling sounds"
+    },
+    "captions": {
+      "style": "sentence-case speech captions with distinct interface labels"
     }
   }
 }

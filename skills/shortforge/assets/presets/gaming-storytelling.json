@@ -11,10 +11,41 @@
       "palette": [
         "#15222E",
         "#8CDE6A"
+      ],
+      "continuity": {
+        "visual": "preserve player identity and readable HUD positioning"
+      },
+      "asset_sources": [
+        "creator-captured gameplay"
       ]
     },
     "editing": {
-      "rhythm": "build around gameplay decisions and outcomes"
+      "rhythm": "build around gameplay decisions and outcomes",
+      "transition": "cut from a decision to its visible gameplay consequence",
+      "shot_duration": {
+        "min_ms": 1000,
+        "max_ms": 4500
+      }
+    },
+    "content": {
+      "storytelling_frameworks": [
+        "decision–consequence"
+      ],
+      "hook_preferences": [
+        "challenge"
+      ]
+    },
+    "voice": {
+      "delivery": "energetic play-by-play with a pause before the outcome",
+      "words_per_minute": 165
+    },
+    "audio": {
+      "music": "subtle beat under commentary",
+      "ambient": "preserve relevant in-game ambience when allowed",
+      "effects": "emphasize decision cues and outcome sounds"
+    },
+    "captions": {
+      "style": "short captions clear of the game HUD"
     }
   }
 }

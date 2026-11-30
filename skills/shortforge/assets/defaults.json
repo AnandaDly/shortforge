@@ -14,6 +14,9 @@
       "interests": []
     },
     "visual": {
+      "aspect_ratio": "9:16",
+      "resolution": {"width": 1080, "height": 1920},
+      "frame_rate": 30,
       "style": "clean vertical video",
       "composition": "center the subject with room for captions",
       "lighting": "clear subject separation",
@@ -23,7 +26,8 @@
     "voice": {
       "casting": "single narrator",
       "delivery": "conversational",
-      "speakers": []
+      "speakers": [],
+      "words_per_minute": 150
     },
     "audio": {
       "music": "optional",
@@ -37,6 +41,7 @@
     },
     "captions": {
       "enabled": true,
+      "max_lines": 2,
       "style": "high-contrast readable captions"
     },
     "platform": {

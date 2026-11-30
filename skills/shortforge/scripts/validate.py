@@ -7,7 +7,7 @@ import re
 import sys
 from urllib.parse import unquote, urlsplit
 
-from configuration import ConfigurationError, load_json, resolve
+from configuration import ConfigurationError, editorial_advisory, load_json, resolve, resolve_platform
 
 
 BUNDLE = Path(__file__).resolve().parents[1]
@@ -58,6 +58,7 @@ def main(argv=None):
     resolved = commands.add_parser("resolve", help="print a validated resolved configuration as JSON")
     resolved.add_argument("--channel", type=Path)
     resolved.add_argument("--video", type=Path)
+    resolved.add_argument("--platform", help="inspect effective settings for one selected platform")
     for command in (profile, resolved):
         choices = command.add_mutually_exclusive_group()
         choices.add_argument("--preset", help="built-in preset ID")
@@ -75,6 +76,18 @@ def main(argv=None):
             channel=load_json(args.channel) if args.channel else None,
             video=load_json(args.video) if args.command == "resolve" and args.video else None,
         )
+        target = getattr(args, "platform", None)
+        if target is not None:
+            result = resolve_platform(result, target)
+        advisory = editorial_advisory(result)
+        if advisory:
+            print(f"ShortForge warning: {advisory}", file=sys.stderr)
+        if target is None:
+            for platform in result["platform"].get("overrides", {}):
+                if platform in result["platform"]["targets"]:
+                    platform_advisory = editorial_advisory(resolve_platform(result, platform))
+                    if platform_advisory and platform_advisory != advisory:
+                        print(f"ShortForge warning ({platform}): {platform_advisory}", file=sys.stderr)
         if args.command == "resolve":
             print(json.dumps(result, indent=2, allow_nan=False))
         else:

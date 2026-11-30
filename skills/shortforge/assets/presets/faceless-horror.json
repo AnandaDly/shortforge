@@ -11,10 +11,42 @@
       "palette": [
         "#171921",
         "#874845"
+      ],
+      "continuity": {
+        "visual": "keep the unseen threat, props and light sources consistent"
+      },
+      "asset_sources": [
+        "original prop footage",
+        "licensed textures"
       ]
     },
     "editing": {
-      "rhythm": "alternating tension, silence and reveal"
+      "rhythm": "alternating tension, silence and reveal",
+      "transition": "hold on negative space before a hard cut",
+      "shot_duration": {
+        "min_ms": 1800,
+        "max_ms": 6500
+      }
+    },
+    "content": {
+      "storytelling_frameworks": [
+        "narrative escalation"
+      ],
+      "hook_preferences": [
+        "curiosity"
+      ]
+    },
+    "voice": {
+      "delivery": "close and understated, with long silences near the reveal",
+      "words_per_minute": 125
+    },
+    "audio": {
+      "music": "low, sparse drone",
+      "ambient": "distant room tone or building hum",
+      "effects": "isolated footsteps and one motivated impact"
+    },
+    "captions": {
+      "style": "short high-contrast captions placed away from clues"
     }
   }
 }

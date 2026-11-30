@@ -11,10 +11,42 @@
       "palette": [
         "#263542",
         "#D7BD8B"
+      ],
+      "continuity": {
+        "visual": "match light direction across field footage"
+      },
+      "asset_sources": [
+        "original field footage",
+        "licensed archival imagery"
       ]
     },
     "editing": {
-      "rhythm": "measured build punctuated by discoveries"
+      "rhythm": "measured build punctuated by discoveries",
+      "transition": "match cuts between wide context and detail",
+      "shot_duration": {
+        "min_ms": 1800,
+        "max_ms": 5500
+      }
+    },
+    "content": {
+      "storytelling_frameworks": [
+        "setup–twist–payoff"
+      ],
+      "hook_preferences": [
+        "reveal"
+      ]
+    },
+    "voice": {
+      "delivery": "observational, with space after the reveal",
+      "words_per_minute": 135
+    },
+    "audio": {
+      "music": "restrained strings or soft pulses",
+      "ambient": "recorded location tone",
+      "effects": "one tactile cue for key details"
+    },
+    "captions": {
+      "style": "quiet lower-third captions with brief labels"
     }
   }
 }

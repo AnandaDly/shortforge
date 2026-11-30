@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "everyday-science",
+  "label": "Everyday Science example",
+  "preset_id": "cinematic-documentary",
+  "config": {
+    "content": {
+      "niche": "everyday science",
+      "language": "en",
+      "tone": "curious and precise",
+      "topics": [
+        "light through a glass"
+      ],
+      "cta_style": "ask what the viewer noticed",
+      "restrictions": [
+        "distinguish analogy from evidence"
+      ]
+    },
+    "audience": {
+      "description": "curious viewers with no specialist background",
+      "motivations": [
+        "notice science in familiar objects"
+      ]
+    },
+    "visual": {
+      "palette": [
+        "#243749",
+        "#E8D4AD"
+      ],
+      "asset_sources": [
+        "original tabletop footage",
+        "original diagrams"
+      ],
+      "continuity": {
+        "visual": "Use a warm tabletop and the same side light for each experiment."
+      }
+    },
+    "voice": {
+      "casting": "one curious narrator",
+      "words_per_minute": 145,
+      "pronunciations": [
+        {
+          "term": "refraction",
+          "guidance": "ri-FRAK-shun"
+        }
+      ]
+    },
+    "audio": {
+      "ambient": "quiet tabletop room tone",
+      "mix_notes": "keep demonstration sounds clear under voice"
+    },
+    "editing": {
+      "target_duration_ms": 32000,
+      "shot_duration": {
+        "min_ms": 1600,
+        "max_ms": 4800
+      }
+    },
+    "captions": {
+      "font": "sans-serif",
+      "color": "#FFFFFF",
+      "position": "lower safe area",
+      "highlighting": "emphasize one observation per beat"
+    },
+    "platform": {
+      "targets": [
+        "youtube-shorts",
+        "instagram-reels",
+        "tiktok"
+      ],
+      "overrides": {
+        "instagram-reels": {
+          "caption_style": "short phrases with generous margins"
+        },
+        "tiktok": {
+          "target_duration_ms": 28000,
+          "resolution": {
+            "width": 720,
+            "height": 1280
+          },
+          "cta_style": "invite viewers to suggest a household experiment"
+        }
+      }
+    },
+    "production": {
+      "mode": "blueprint",
+      "allow_optional_tools": false,
+      "budget": {
+        "currency": "USD",
+        "max_minor_units": 0
+      }
+    }
+  }
+}

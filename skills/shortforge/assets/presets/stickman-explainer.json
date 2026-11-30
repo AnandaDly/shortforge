@@ -12,10 +12,42 @@
         "#F5F3EB",
         "#20242A",
         "#E06F45"
+      ],
+      "continuity": {
+        "visual": "keep silhouette proportions and line weights fixed"
+      },
+      "asset_sources": [
+        "original line art",
+        "simple diagrams"
       ]
     },
     "editing": {
-      "rhythm": "one visual beat per concept"
+      "rhythm": "one visual beat per concept",
+      "transition": "match the pose across diagram and reaction",
+      "shot_duration": {
+        "min_ms": 1000,
+        "max_ms": 3500
+      }
+    },
+    "content": {
+      "storytelling_frameworks": [
+        "problem–solution"
+      ],
+      "hook_preferences": [
+        "problem-driven"
+      ]
+    },
+    "voice": {
+      "delivery": "friendly and lightly animated, with emphasis on key verbs",
+      "words_per_minute": 155
+    },
+    "audio": {
+      "music": "light percussive bed",
+      "ambient": "occasional classroom room tone",
+      "effects": "simple ticks and pops for diagram changes"
+    },
+    "captions": {
+      "style": "brief concept labels alongside readable speech captions"
     }
   }
 }

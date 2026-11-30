@@ -20,7 +20,7 @@ Apply layers in order from lowest to highest priority: defaults, selected style 
 | `platform` | Nonempty unique `targets` list from `youtube-shorts`, `instagram-reels`, `tiktok` |
 | `production` | `mode` enum `blueprint`, `assisted`, `full`; Boolean `allow_optional_tools` |
 
-Defaults supply all required fields and sensible empty lists for unspecified preferences. The workflow confirms the resolved brief, including targets and duration, with the creator. Optional tool preference records intent and grants no execution permission.
+Defaults supply all required fields and sensible empty lists for unspecified preferences. The provisional settings are 9:16, 1080 × 1920, 30 FPS, 150 words per minute, two caption lines, 30 seconds, Blueprint mode, and optional tools disabled. User preferences can override them. Confirm relevant inherited settings in the resolved brief. Optional tool preference records intent and grants no execution permission.
 
 ### Optional configuration fields
 
@@ -38,7 +38,20 @@ All optional strings in the following table are nonempty. Lists replace wholesal
 | `platform` | `overrides` keyed by supported target ID. Each value can provide positive integer `target_duration_ms`, `aspect_ratio`, `resolution`, `frame_rate`, `cta_style`, and `caption_style`. Apply these to target-specific outputs after inheritance. Overrides for unselected platforms can be retained for reuse. |
 | `production` | `budget` with uppercase three-letter `currency` and zero-or-positive integer `max_minor_units`, expressed in the currency's minor units. |
 
-When present in the resolved configuration, paired fields in `resolution`, `provider_voice` and `budget` are mandatory. Individual partial layers may inherit the other half from an earlier layer. Provider preferences, voice IDs and budgets express intent and grant no execution authority.
+When present in the resolved base settings, paired fields in `visual.resolution`, `provider_voice` and `budget` are mandatory. Individual partial layers may inherit the other half from an earlier layer. Platform override records can omit one dimension and inherit it from the base. Provider preferences, voice IDs and budgets express intent and grant no execution authority.
+
+### Effective settings and semantic checks
+
+- Cross-multiply integer ratio and resolution dimensions after merging. Equivalent ratios such as 18:32 are accepted. Partial resolution changes inherit the other dimension and the ratio from earlier layers. A conflict is an error with guidance to supply matching dimensions or ratio. The validator preserves the values supplied.
+- A shot minimum above the maximum or the target runtime is an error. A maximum above the runtime produces a CLI advisory on stderr while the command succeeds. A feasible edit can choose shorter shots.
+- Apply the selected platform's overrides after all base layers. Map `aspect_ratio`, `resolution`, and `frame_rate` to visual settings, `target_duration_ms` to editing, `cta_style` to content, and `caption_style` to caption style. Effective resolution inherits individual dimensions. Validate every selected target and preserve unselected target definitions for reuse. `resolve_platform` returns an independent copy and refuses unknown or unselected IDs. Target overrides are creative choices. Check current platform limits separately.
+- Empty objects preserve inherited values, including an inherited `provider_voice`. The current format supports replacement and list clearing. It has no unset operator.
+
+### Standard-library schema subset
+
+The supported validation keywords are `type`, `const`, `enum`, object `properties`, `required`, and boolean `additionalProperties`, array `items`, `minItems`, and `uniqueItems`, string `minLength` and `pattern`, and numeric `minimum` and `exclusiveMinimum`. Root `$schema` declares Draft 2020-12. Root `$defs` and local, acyclic `$ref` support reuse. References allow annotation siblings. Unknown or inapplicable constraints fail the schema audit, including in unused definitions.
+
+Supported annotations are `title`, `description`, `$comment`, `examples`, `default`, `deprecated`, `readOnly` and `writeOnly`. They carry metadata and do not populate settings. ShortForge uses Python regular expressions, requires actual integer values for integer fields, rejects duplicate JSON keys and non-finite numbers, and relaxes required object fields for partial layers. Replaced arrays still require valid complete entries. Cross-field checks and platform projection are ShortForge rules beyond the structural JSON Schema.
 
 ## Project and history records
 

@@ -12,10 +12,42 @@
         "#161A2B",
         "#65DED2",
         "#FFCD62"
+      ],
+      "continuity": {
+        "visual": "reuse the same graphic scale and motion vocabulary"
+      },
+      "asset_sources": [
+        "original typography",
+        "vector shapes"
       ]
     },
     "editing": {
-      "rhythm": "transitions punctuate topic changes"
+      "rhythm": "transitions punctuate topic changes",
+      "transition": "use shape and typography match cuts",
+      "shot_duration": {
+        "min_ms": 900,
+        "max_ms": 3200
+      }
+    },
+    "content": {
+      "storytelling_frameworks": [
+        "visual escalation"
+      ],
+      "hook_preferences": [
+        "visual"
+      ]
+    },
+    "voice": {
+      "delivery": "precise, with beats for graphic changes",
+      "words_per_minute": 145
+    },
+    "audio": {
+      "music": "rhythmic instrumental bed",
+      "ambient": "light abstract space tone",
+      "effects": "sync accents to major graphic reveals"
+    },
+    "captions": {
+      "style": "align short phrases to the type grid"
     }
   }
 }

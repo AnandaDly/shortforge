@@ -7,7 +7,7 @@ For a new video, work through a brief in normal conversation.
 1. Determine whether to reuse an existing channel profile. Read only the relevant supplied files or workspace profiles.
 2. Reuse information from the request, profile and prior conversation. Identify missing details among niche, audience, language, duration, platform, topic, visual style and production mode. Bundle the relevant decisions into a short prompt.
 3. Offer ideas when a topic is missing. With references, record what you could inspect and use those observations to offer original style choices. Request usable excerpts or descriptions for inaccessible material when needed.
-4. Show the resolved brief, including assumptions and access limits. Ask for approval before going deeper into the project.
+4. Show the resolved brief, including assumptions and access limits. Confirm relevant inherited settings the creator has yet to specify, such as runtime, format, narration pace, and mode. Ask for approval before going deeper into the project.
 
 Recommend the production mode that fits the request. Blueprint hands off an approved creative plan. Assisted adds available tools or assets and documents remaining manual work. A supplied render can be reviewed, with its origin stated. Full Production automation remains partial.
 
