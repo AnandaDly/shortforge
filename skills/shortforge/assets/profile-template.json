@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "example-channel",
+  "label": "Example channel",
+  "preset_id": "cinematic-documentary",
+  "config": {
+    "content": {
+      "niche": "science",
+      "goal": "explain one observable phenomenon"
+    },
+    "audience": {
+      "description": "curious viewers with no specialist background"
+    }
+  }
+}

@@ -1,0 +1,89 @@
+"""Local ShortForge bundle and configuration checks."""
+
+import argparse
+import json
+from pathlib import Path, PurePosixPath
+import re
+import sys
+from urllib.parse import unquote, urlsplit
+
+from configuration import ConfigurationError, load_json, resolve
+
+
+BUNDLE = Path(__file__).resolve().parents[1]
+NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+LINK = re.compile(r"\]\([ \t]*(?:<([^>\r\n]+)>|([^<)\s]+))")
+
+
+def validate_skill(bundle):
+    """Check the bundle's simple frontmatter format and direct local links."""
+    bundle = bundle.resolve()
+    lines = (bundle / "SKILL.md").read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        raise ConfigurationError("SKILL.md: expected YAML frontmatter")
+    end = lines.index("---", 1)
+    fields = {}
+    for line in lines[1:end]:
+        key, separator, value = line.partition(":")
+        if not separator or key in fields or key not in ("name", "description"):
+            raise ConfigurationError(f"SKILL.md: unsupported or duplicate metadata line {line!r}")
+        fields[key] = value.strip()
+    name = fields.get("name", "")
+    if not NAME.fullmatch(name) or len(name) > 64 or name != bundle.name:
+        raise ConfigurationError("SKILL.md: name must be valid and match its directory")
+    if not 1 <= len(fields.get("description", "")) <= 1024:
+        raise ConfigurationError("SKILL.md: description must contain 1–1024 characters")
+    body = "\n".join(lines[end + 1:])
+    if not body.strip() or len(lines) >= 500:
+        raise ConfigurationError("SKILL.md: expected instructions and fewer than 500 lines")
+    for bracketed, plain in LINK.findall(body):
+        target = bracketed or plain
+        url = urlsplit(target)
+        if url.scheme in ("https", "http") or target.startswith("#"):
+            continue
+        path = PurePosixPath(unquote(url.path))
+        resolved = (bundle / path).resolve()
+        if (url.scheme or url.netloc or path.is_absolute() or ".." in path.parts
+                or "\\" in str(path) or not resolved.is_relative_to(bundle) or not resolved.is_file()):
+            raise ConfigurationError(f"SKILL.md: invalid or missing bundle link {target!r}")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    skill = commands.add_parser("skill", help="check SKILL.md and its bundle-relative links")
+    skill.add_argument("bundle", type=Path, nargs="?", default=BUNDLE)
+    profile = commands.add_parser("profile", help="validate a channel profile with its preset and defaults")
+    profile.add_argument("channel", type=Path)
+    resolved = commands.add_parser("resolve", help="print a validated resolved configuration as JSON")
+    resolved.add_argument("--channel", type=Path)
+    resolved.add_argument("--video", type=Path)
+    for command in (profile, resolved):
+        choices = command.add_mutually_exclusive_group()
+        choices.add_argument("--preset", help="built-in preset ID")
+        choices.add_argument("--preset-file", type=Path, help="path to a custom preset JSON file")
+
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "skill":
+            validate_skill(args.bundle)
+            print("Bundle valid")
+            return 0
+        result = resolve(
+            preset_id=args.preset,
+            preset=load_json(args.preset_file) if args.preset_file else None,
+            channel=load_json(args.channel) if args.channel else None,
+            video=load_json(args.video) if args.command == "resolve" and args.video else None,
+        )
+        if args.command == "resolve":
+            print(json.dumps(result, indent=2, allow_nan=False))
+        else:
+            print("Channel profile valid")
+    except (OSError, ValueError, RuntimeError) as error:
+        print(f"ShortForge: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

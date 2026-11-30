@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "cinematic-documentary",
+  "label": "Cinematic documentary",
+  "config": {
+    "visual": {
+      "style": "cinematic documentary",
+      "composition": "observational close-ups and wide context",
+      "lighting": "naturalistic with directional contrast",
+      "camera": "slow motivated moves",
+      "palette": [
+        "#263542",
+        "#D7BD8B"
+      ]
+    },
+    "editing": {
+      "rhythm": "measured build punctuated by discoveries"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "faceless-horror",
+  "label": "Faceless horror",
+  "config": {
+    "visual": {
+      "style": "faceless atmospheric horror",
+      "composition": "negative space and partial silhouettes",
+      "lighting": "low-key pools of practical light",
+      "camera": "restrained framing and slow reveals",
+      "palette": [
+        "#171921",
+        "#874845"
+      ]
+    },
+    "editing": {
+      "rhythm": "alternating tension, silence and reveal"
+    }
+  }
+}

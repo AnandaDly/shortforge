@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "stickman-explainer",
+  "label": "Stickman explainer",
+  "config": {
+    "visual": {
+      "style": "minimal stickman illustration",
+      "composition": "readable silhouettes and simple spatial diagrams",
+      "lighting": "flat high-contrast illustration",
+      "camera": "stable frame with purposeful zooms",
+      "palette": [
+        "#F5F3EB",
+        "#20242A",
+        "#E06F45"
+      ]
+    },
+    "editing": {
+      "rhythm": "one visual beat per concept"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Credentials
+.env
+.env.*
+!.env.example
+
+# ShortForge runtime
+.shortforge/
+
+# Installed skill copies
+.agents/skills/shortforge/
+.claude/skills/shortforge/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

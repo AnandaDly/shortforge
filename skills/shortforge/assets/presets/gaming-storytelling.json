@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "gaming-storytelling",
+  "label": "Gaming storytelling",
+  "config": {
+    "visual": {
+      "style": "gameplay highlight storytelling",
+      "composition": "frame gameplay with space for explanatory overlays",
+      "lighting": "preserve readable gameplay exposure",
+      "camera": "use source viewpoint and selective reframing",
+      "palette": [
+        "#15222E",
+        "#8CDE6A"
+      ]
+    },
+    "editing": {
+      "rhythm": "build around gameplay decisions and outcomes"
+    }
+  }
+}

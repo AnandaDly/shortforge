@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "tech-explainer",
+  "label": "Tech explainer",
+  "config": {
+    "visual": {
+      "style": "clean technical demonstration",
+      "composition": "product detail and labeled close-ups",
+      "lighting": "neutral controlled studio lighting",
+      "camera": "steady close-ups and deliberate push-ins",
+      "palette": [
+        "#1B2532",
+        "#E3EFF7",
+        "#4AC3F2"
+      ]
+    },
+    "editing": {
+      "rhythm": "alternate concrete demonstrations and concise explanation"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "config": {
+    "content": {
+      "niche": "general",
+      "tone": "clear and engaging",
+      "goal": "communicate one idea",
+      "language": "en",
+      "topics": []
+    },
+    "audience": {
+      "description": "general short-form audience",
+      "knowledge_level": "general",
+      "locale": "global",
+      "interests": []
+    },
+    "visual": {
+      "style": "clean vertical video",
+      "composition": "center the subject with room for captions",
+      "lighting": "clear subject separation",
+      "camera": "motivated framing",
+      "palette": []
+    },
+    "voice": {
+      "casting": "single narrator",
+      "delivery": "conversational",
+      "speakers": []
+    },
+    "audio": {
+      "music": "optional",
+      "effects": "selective",
+      "mix_notes": "keep speech intelligible"
+    },
+    "editing": {
+      "rhythm": "follow the story beats",
+      "transition": "straight cuts",
+      "target_duration_ms": 30000
+    },
+    "captions": {
+      "enabled": true,
+      "style": "high-contrast readable captions"
+    },
+    "platform": {
+      "targets": [
+        "youtube-shorts"
+      ]
+    },
+    "production": {
+      "mode": "blueprint",
+      "allow_optional_tools": false
+    }
+  }
+}

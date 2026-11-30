@@ -1,0 +1,540 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShortForge resolved configuration v1",
+  "type": "object",
+  "properties": {
+    "content": {
+      "type": "object",
+      "properties": {
+        "niche": {
+          "$ref": "#/$defs/text"
+        },
+        "tone": {
+          "$ref": "#/$defs/text"
+        },
+        "goal": {
+          "$ref": "#/$defs/text"
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*(?![\\s\\S])"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "storytelling_frameworks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "hook_preferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "cta_style": {
+          "$ref": "#/$defs/text"
+        },
+        "restrictions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "niche",
+        "tone",
+        "goal",
+        "language",
+        "topics"
+      ]
+    },
+    "audience": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "knowledge_level": {
+          "$ref": "#/$defs/text"
+        },
+        "locale": {
+          "$ref": "#/$defs/text"
+        },
+        "interests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "motivations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "knowledge_level",
+        "locale",
+        "interests"
+      ]
+    },
+    "visual": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "$ref": "#/$defs/text"
+        },
+        "composition": {
+          "$ref": "#/$defs/text"
+        },
+        "lighting": {
+          "$ref": "#/$defs/text"
+        },
+        "camera": {
+          "$ref": "#/$defs/text"
+        },
+        "palette": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/color"
+          }
+        },
+        "aspect_ratio": {
+          "$ref": "#/$defs/ratio"
+        },
+        "resolution": {
+          "$ref": "#/$defs/resolution"
+        },
+        "frame_rate": {
+          "$ref": "#/$defs/frameRate"
+        },
+        "asset_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "continuity": {
+          "type": "object",
+          "properties": {
+            "characters": {
+              "$ref": "#/$defs/text"
+            },
+            "visual": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "style",
+        "composition",
+        "lighting",
+        "camera",
+        "palette"
+      ]
+    },
+    "voice": {
+      "type": "object",
+      "properties": {
+        "casting": {
+          "$ref": "#/$defs/text"
+        },
+        "delivery": {
+          "$ref": "#/$defs/text"
+        },
+        "speakers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "role": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "role"
+            ]
+          }
+        },
+        "provider_preferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "accent": {
+          "$ref": "#/$defs/text"
+        },
+        "words_per_minute": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "provider_voice": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "$ref": "#/$defs/text"
+            },
+            "voice_id": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "voice_id"
+          ]
+        },
+        "pronunciations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "$ref": "#/$defs/text"
+              },
+              "guidance": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "term",
+              "guidance"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "casting",
+        "delivery",
+        "speakers"
+      ]
+    },
+    "audio": {
+      "type": "object",
+      "properties": {
+        "music": {
+          "$ref": "#/$defs/text"
+        },
+        "effects": {
+          "$ref": "#/$defs/text"
+        },
+        "mix_notes": {
+          "$ref": "#/$defs/text"
+        },
+        "ambient": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "music",
+        "effects",
+        "mix_notes"
+      ]
+    },
+    "editing": {
+      "type": "object",
+      "properties": {
+        "rhythm": {
+          "$ref": "#/$defs/text"
+        },
+        "transition": {
+          "$ref": "#/$defs/text"
+        },
+        "target_duration_ms": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "shot_duration": {
+          "type": "object",
+          "properties": {
+            "min_ms": {
+              "$ref": "#/$defs/positiveInteger"
+            },
+            "max_ms": {
+              "$ref": "#/$defs/positiveInteger"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "rhythm",
+        "transition",
+        "target_duration_ms"
+      ]
+    },
+    "captions": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "style": {
+          "$ref": "#/$defs/text"
+        },
+        "max_lines": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "font": {
+          "$ref": "#/$defs/text"
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "position": {
+          "$ref": "#/$defs/text"
+        },
+        "highlighting": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "style"
+      ]
+    },
+    "platform": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "youtube-shorts",
+              "instagram-reels",
+              "tiktok"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "overrides": {
+          "type": "object",
+          "properties": {
+            "youtube-shorts": {
+              "$ref": "#/$defs/targetOptions"
+            },
+            "instagram-reels": {
+              "$ref": "#/$defs/targetOptions"
+            },
+            "tiktok": {
+              "$ref": "#/$defs/targetOptions"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "targets"
+      ]
+    },
+    "production": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "blueprint",
+            "assisted",
+            "full"
+          ]
+        },
+        "allow_optional_tools": {
+          "type": "boolean"
+        },
+        "budget": {
+          "type": "object",
+          "properties": {
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}(?![\\s\\S])"
+            },
+            "max_minor_units": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "currency",
+            "max_minor_units"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "allow_optional_tools"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "content",
+    "audience",
+    "visual",
+    "voice",
+    "audio",
+    "editing",
+    "captions",
+    "platform",
+    "production"
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}(?![\\s\\S])"
+    },
+    "ratio": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*:[1-9][0-9]*(?![\\s\\S])"
+    },
+    "resolution": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "height": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ]
+    },
+    "frameRate": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "targetOptions": {
+      "type": "object",
+      "properties": {
+        "target_duration_ms": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "aspect_ratio": {
+          "$ref": "#/$defs/ratio"
+        },
+        "resolution": {
+          "$ref": "#/$defs/resolution"
+        },
+        "frame_rate": {
+          "$ref": "#/$defs/frameRate"
+        },
+        "cta_style": {
+          "$ref": "#/$defs/text"
+        },
+        "caption_style": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "preset": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "config": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "id",
+        "label",
+        "config"
+      ]
+    },
+    "channel": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "config": {
+          "type": "object"
+        },
+        "preset_id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "id",
+        "label",
+        "config"
+      ]
+    },
+    "video": {
+      "type": "object",
+      "properties": {
+        "config": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "config"
+      ]
+    }
+  }
+}

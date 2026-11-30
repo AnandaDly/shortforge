@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "motion-graphics",
+  "label": "Motion graphics",
+  "config": {
+    "visual": {
+      "style": "graphic motion design",
+      "composition": "typographic hierarchy and reusable shapes",
+      "lighting": "flat graphics with clear contrast",
+      "camera": "graphic reframing and tracked elements",
+      "palette": [
+        "#161A2B",
+        "#65DED2",
+        "#FFCD62"
+      ]
+    },
+    "editing": {
+      "rhythm": "transitions punctuate topic changes"
+    }
+  }
+}

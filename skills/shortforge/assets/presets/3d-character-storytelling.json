@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "3d-character-storytelling",
+  "label": "3D character storytelling",
+  "config": {
+    "visual": {
+      "style": "stylized 3D character narrative",
+      "composition": "expressive posing and readable silhouettes",
+      "lighting": "soft key light with character separation",
+      "camera": "motivated coverage and reaction shots",
+      "palette": [
+        "#46365B",
+        "#EAB98D",
+        "#77A7A1"
+      ]
+    },
+    "editing": {
+      "rhythm": "allow time for character reactions and changes in emotion"
+    }
+  }
+}
