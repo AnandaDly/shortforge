@@ -278,8 +278,20 @@ def resolve_with_layers(*, preset_id=None, preset=None, channel=None, video=None
     for layer in (preset, channel, video):
         if layer is not None:
             result = merge(result, layer["config"])
-    _validate_config(result)
-    for target in result["platform"]["targets"]:
-        if target in result["platform"].get("overrides", {}):
-            _apply_platform(result, target)
+    _validate_resolved(result)
     return result, {"defaults": defaults, "preset": preset, "channel": channel, "video": video}
+
+
+def _validate_resolved(config):
+    _validate_config(config)
+    for target in config["platform"]["targets"]:
+        if target in config["platform"].get("overrides", {}):
+            _apply_platform(config, target)
+
+
+def patch_resolved(config, patch):
+    """Apply a validated video-shaped patch to an already resolved snapshot."""
+    validate_layer(patch, "video")
+    updated = merge(config, patch["config"])
+    _validate_resolved(updated)
+    return updated

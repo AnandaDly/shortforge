@@ -10,10 +10,10 @@ import re
 import sqlite3
 from uuid import uuid4
 
-from configuration import load_json, resolve_platform, resolve_with_layers
+from configuration import load_json, patch_resolved, resolve_platform, resolve_with_layers
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 STAGES = ("brief", "research", "script", "direction", "storyboard", "post", "package", "render_qc")
 OPTIONAL_SCOPES = {"research": {"evidence"}, "storyboard": {"continuity"}}
 ACTIONS = ("approve", "request_changes", "reject", "skip")
@@ -43,6 +43,20 @@ TABLES = (
         task_id TEXT PRIMARY KEY, stage_id TEXT NOT NULL, capability TEXT NOT NULL,
         reason TEXT NOT NULL, next_action TEXT NOT NULL, status TEXT NOT NULL,
         output_versions TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""",
+)
+V2_ADDITIONS = (
+    "ALTER TABLE manual_tasks ADD COLUMN blocking INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE manual_tasks ADD COLUMN requires_output INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE manual_tasks ADD COLUMN completion_note TEXT",
+    """CREATE TABLE manual_task_history (
+        event_id INTEGER PRIMARY KEY, task_id TEXT NOT NULL REFERENCES manual_tasks,
+        project_revision INTEGER NOT NULL, recorded_at TEXT NOT NULL, reviewer TEXT,
+        origin TEXT NOT NULL, record TEXT NOT NULL)""",
+    """CREATE TABLE retirements (
+        artifact_id TEXT NOT NULL, version INTEGER NOT NULL, reviewer TEXT NOT NULL,
+        reason TEXT NOT NULL, retired_at TEXT NOT NULL, project_revision INTEGER NOT NULL,
+        PRIMARY KEY (artifact_id, version),
+        FOREIGN KEY (artifact_id, version) REFERENCES artifacts(artifact_id, version))""",
 )
 
 
@@ -118,7 +132,7 @@ class Project:
             raise StateError("choose a workspace outside the installed skill bundle")
 
     @contextmanager
-    def _open(self, *, write=False, create=False):
+    def _open(self, *, write=False, create=False, legacy=False):
         self._check_paths()
         if not create and not self.database.is_file():
             raise StateError(f"project {self.project_id!r} not found; run init first")
@@ -129,8 +143,16 @@ class Project:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             with db:
                 schema_version = db.execute("PRAGMA user_version").fetchone()[0]
-                if schema_version != (0 if create else SCHEMA_VERSION):
-                    raise StateError(f"unsupported project schema version {schema_version}")
+                supported = 0 if create else 1 if legacy else SCHEMA_VERSION
+                if schema_version != supported:
+                    if schema_version == 1 and not create:
+                        revision = self._metadata(db)["revision"]
+                        raise StateError(f"project schema 1 requires migrate --expected-revision {revision}; "
+                                         "copy the closed project before upgrading")
+                    if legacy and schema_version == SCHEMA_VERSION:
+                        raise StateError(f"project already uses schema {SCHEMA_VERSION}")
+                    raise StateError(f"unsupported project schema version {schema_version}; "
+                                     "open a copy with a compatible ShortForge bundle")
                 yield db
 
     def initialize(self, expected, **layers):
@@ -145,7 +167,7 @@ class Project:
         try:
             self.artifacts.mkdir()
             with self._open(write=True, create=True) as db:
-                for table in TABLES:
+                for table in TABLES + V2_ADDITIONS:
                     db.execute(table)
                 db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
                 now = _now()
@@ -185,13 +207,28 @@ class Project:
         return dict(row)
 
     @contextmanager
-    def _mutation(self, expected):
-        with self._open(write=True) as db:
+    def _mutation(self, expected, *, legacy=False):
+        with self._open(write=True, legacy=legacy) as db:
             metadata = self._metadata(db)
             if type(expected) is not int or expected != metadata["revision"]:
                 raise StateError(f"stale project revision {expected}; current revision is {metadata['revision']}; run status")
             yield db, metadata
             self._advance(db)
+
+    def migrate(self, expected):
+        """Upgrade a closed v1 project with one transactional, revision-checked write."""
+        with self._mutation(expected, legacy=True) as (db, _):
+            for statement in V2_ADDITIONS:
+                db.execute(statement)
+            for task in _records(db, "SELECT * FROM manual_tasks ORDER BY task_id", ("output_versions",)):
+                task["requires_output"] = bool(task["output_versions"])
+                if task["status"] == "done" and not task["requires_output"]:
+                    task["completion_note"] = task["reason"]
+                db.execute("UPDATE manual_tasks SET requires_output = ?, completion_note = ? WHERE task_id = ?",
+                           (task["requires_output"], task["completion_note"], task["task_id"]))
+                self._task_history(db, task, expected, task["updated_at"], origin="migration")
+            db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        return {"revision": expected + 1, "schema_version": SCHEMA_VERSION}
 
     @staticmethod
     def _advance(db):
@@ -208,6 +245,19 @@ class Project:
         self._confirmation(reviewer, confirmed, reason, needs_reason=True)
         with self._mutation(expected) as (db, _):
             config, identities = _configuration(**layers)
+            snapshot_id = self._snapshot(db, config, identities, reviewer, reason)
+            db.execute("UPDATE project SET snapshot_id = ?", (snapshot_id,))
+        return {"revision": expected + 1, "snapshot_id": snapshot_id}
+
+    def patch_configuration(self, expected, reviewer, reason, patch_file, *, confirmed=False):
+        self._confirmation(reviewer, confirmed, reason, needs_reason=True)
+        with self._mutation(expected) as (db, metadata):
+            active, _, _ = self._configuration_history(db, metadata)
+            patch = load_json(patch_file)
+            config = patch_resolved(active["base"], patch)
+            origin = {"source": Path(patch_file).name,
+                      "sha256": hashlib.sha256(_encode(patch).encode("utf-8")).hexdigest()}
+            identities = {**active["layers"], "patches": [*active["layers"].get("patches", []), origin]}
             snapshot_id = self._snapshot(db, config, identities, reviewer, reason)
             db.execute("UPDATE project SET snapshot_id = ?", (snapshot_id,))
         return {"revision": expected + 1, "snapshot_id": snapshot_id}
@@ -255,7 +305,7 @@ class Project:
         return None
 
     @staticmethod
-    def _stages(mode, heads, decisions, stale):
+    def _stages(mode, heads, decisions, stale, retired_revisions, open_tasks):
         result = {}
         for stage in STAGES:
             current = sorted(ref for ref, artifact in heads.items() if artifact["stage_id"] == stage)
@@ -266,7 +316,7 @@ class Project:
             waivers = {
                 decision["scope"]: decision["decision_id"] for decision in history
                 if decision["action"] == "skip" and decision["artifact_versions"] == ready
-                and current == ready
+                and current == ready and retired_revisions.get(stage, 0) < decision["project_revision"]
             }
             required = [stage]
             if stage == "research" and "evidence" not in waivers:
@@ -274,7 +324,10 @@ class Project:
             missing = sorted(set(required) - {heads[ref]["kind"] for ref in ready})
             if stage == "render_qc" and mode != "full":
                 status = "inapplicable"
-            elif current != ready or (prior and prior["artifact_versions"] != ready):
+            elif current != ready or (prior and (
+                prior["artifact_versions"] != ready
+                or retired_revisions.get(stage, 0) >= prior["project_revision"]
+            )):
                 status = "stale"
             elif prior:
                 status = {"approve": "approved", "reject": "rejected", "request_changes": "changes_requested"}[prior["action"]]
@@ -284,8 +337,11 @@ class Project:
                 status = "pending_review"
             else:
                 status = "pending_artifact"
-            result[stage] = {"status": status, "artifact_versions": ready, "missing_kinds": missing,
-                             "waivers": waivers, "last_decision": prior}
+            blockers = [task["task_id"] for task in open_tasks
+                        if status != "inapplicable" and task["stage_id"] == stage and task["blocking"]]
+            result[stage] = {"status": "blocked" if blockers else status,
+                             "review_status": status, "blocking_tasks": blockers, "artifact_versions": ready,
+                             "missing_kinds": missing, "waivers": waivers, "last_decision": prior}
         return result
 
     def _report(self, db, metadata):
@@ -296,15 +352,23 @@ class Project:
                              ("dependencies", "configuration_dependencies"))
         decisions = _records(db, "SELECT * FROM decisions ORDER BY decision_id", ("artifact_versions",))
         tasks = _records(db, "SELECT * FROM manual_tasks ORDER BY task_id", ("output_versions",))
+        task_history = _records(db, "SELECT * FROM manual_task_history ORDER BY event_id", ("record",))
+        retirements = {f"{row['artifact_id']}@{row['version']}": row
+                       for row in _records(db, "SELECT * FROM retirements")}
+        retired_revisions = {}
         latest = {row["artifact_id"]: row["version"] for row in artifacts}
         heads, failures, known, invalid, missing = {}, [], set(), set(), []
         active_domains = {f"{name}@{version}" for name, version in config["domain_versions"].items()}
         for row in artifacts:
             ref = f"{row['artifact_id']}@{row['version']}"
             row["ref"] = ref
+            if retirement := retirements.get(ref):
+                row["retirement"] = retirement
+                stage = row["stage_id"]
+                retired_revisions[stage] = max(retired_revisions.get(stage, 0), retirement["project_revision"])
             if problem := self._integrity(row):
                 failures.append({"artifact": ref, "path": row["relative_path"], "problem": problem})
-            if row["version"] == latest[row["artifact_id"]]:
+            if ref not in retirements and row["version"] == latest[row["artifact_id"]]:
                 heads[ref] = row
             absent = (set(row["dependencies"]) - known) | (set(row["configuration_dependencies"]) - domain_values.keys())
             if absent:
@@ -314,7 +378,21 @@ class Project:
             ):
                 invalid.add(ref)
             known.add(ref)
-        stages = self._stages(config["base"]["production"]["mode"], heads, decisions, invalid)
+        eligible = {ref: artifact["stage_id"] for ref, artifact in heads.items() if ref not in invalid}
+        mode = config["base"]["production"]["mode"]
+        for task in tasks:
+            task["applicable"] = task["stage_id"] != "render_qc" or mode == "full"
+            task["blocking"] = bool(task["blocking"])
+            task["requires_output"] = bool(task["requires_output"])
+            task["invalid_outputs"] = [ref for ref in task["output_versions"]
+                                       if eligible.get(ref) != task["stage_id"]]
+            task["effective_status"] = task["status"]
+            if task["status"] == "done" and task["requires_output"] and (
+                task["invalid_outputs"] or not task["output_versions"]
+            ):
+                task["effective_status"] = "output_invalid"
+        open_tasks = [task for task in tasks if task["effective_status"] in ("open", "output_invalid")]
+        stages = self._stages(mode, heads, decisions, invalid, retired_revisions, open_tasks)
         registered = {row["relative_path"] for row in artifacts}
         unregistered = sorted(f"artifacts/{path.name}" for path in self.artifacts.iterdir()
                               if f"artifacts/{path.name}" not in registered) if self.artifacts.is_dir() else []
@@ -322,10 +400,11 @@ class Project:
             **metadata, "schema_version": SCHEMA_VERSION, "configuration": config,
             "configuration_history": snapshots, "artifacts": artifacts, "decisions": decisions, "stages": stages,
             "stale_artifacts": sorted(invalid & heads.keys()),
-            "rejected_artifacts": sorted(ref for stage in stages.values() if stage["status"] == "rejected"
+            "rejected_artifacts": sorted(ref for stage in stages.values() if stage["review_status"] == "rejected"
                                          for ref in stage["artifact_versions"]),
             "integrity_failures": failures, "missing_dependencies": missing,
-            "manual_tasks": tasks, "open_manual_tasks": [task for task in tasks if task["status"] == "open"],
+            "manual_tasks": tasks, "open_manual_tasks": open_tasks, "manual_task_history": task_history,
+            "retired_artifacts": sorted(retirements),
             "unregistered_files": unregistered,
         }
 
@@ -333,9 +412,8 @@ class Project:
     def _next(report):
         for stage, entry in report["stages"].items():
             status = entry["status"]
-            task = next((task for task in report["open_manual_tasks"] if task["stage_id"] == stage), None)
-            if task and status != "inapplicable" and (status != "pending_review" or entry["missing_kinds"]):
-                return {"stage": stage, "action": "manual_task", "task_id": task["task_id"]}
+            if status == "blocked":
+                return {"stage": stage, "action": "manual_task", "task_id": entry["blocking_tasks"][0]}
             if status in ("approved", "inapplicable"):
                 continue
             if status == "pending_review" and entry["missing_kinds"]:
@@ -391,8 +469,8 @@ class Project:
                 if dependency.split("@", 1)[0] == artifact_id:
                     raise StateError("self-dependency or artifact dependency cycle")
                 row = versions.get(dependency)
-                if row is None or dependency in stale or heads[row["artifact_id"]] != dependency:
-                    raise StateError(f"artifact dependency {dependency} is missing, superseded, or stale")
+                if row is None or "retirement" in row or dependency in stale or heads[row["artifact_id"]] != dependency:
+                    raise StateError(f"artifact dependency {dependency} is missing, retired, superseded, or stale")
                 if STAGES.index(row["stage_id"]) > STAGES.index(stage):
                     raise StateError(f"artifact dependency {dependency} belongs to a later checkpoint")
                 pending.extend(row["dependencies"])
@@ -424,6 +502,20 @@ class Project:
                 "created_at": now, "dependencies": dependencies,
                 "configuration_dependencies": configuration_dependencies}
 
+    def retire(self, expected, artifact, reviewer, reason, *, confirmed=False):
+        self._confirmation(reviewer, confirmed, reason, needs_reason=True)
+        reference, = _references([artifact], "artifact version")
+        artifact_id, version = reference.split("@")
+        with self._mutation(expected) as (db, _):
+            head = db.execute("SELECT MAX(version) FROM artifacts WHERE artifact_id = ?", (artifact_id,)).fetchone()[0]
+            if head is None or str(head) != version or db.execute(
+                "SELECT 1 FROM retirements WHERE artifact_id = ? AND version = ?", (artifact_id, head)
+            ).fetchone():
+                raise StateError(f"artifact {reference} is not an active current version")
+            db.execute("INSERT INTO retirements VALUES (?, ?, ?, ?, ?, ?)",
+                       (artifact_id, head, reviewer, reason, _now(), expected))
+        return {"revision": expected + 1, "retired_artifact": reference}
+
     def decide(self, expected, stage, action, artifacts, reviewer, *, confirmed=False, reason=None, scope=None):
         if action not in ACTIONS:
             raise StateError(f"unknown decision {action!r}")
@@ -432,6 +524,8 @@ class Project:
         with self._mutation(expected) as (db, metadata):
             report = self._report(db, metadata)
             entry = self._check_stage(report, stage)
+            if action == "approve" and entry["blocking_tasks"]:
+                raise StateError(f"resolve blocking manual tasks first: {', '.join(entry['blocking_tasks'])}")
             if any(row["ref"] in report["stale_artifacts"] and row["stage_id"] == stage for row in report["artifacts"]):
                 raise StateError("resolve stale artifacts or integrity failures before recording a decision")
             if not reviewed or reviewed != entry["artifact_versions"]:
@@ -452,8 +546,17 @@ class Project:
         return {"revision": expected + 1, "decision_id": decision_id, "action": action,
                 "artifact_versions": reviewed}
 
+    @staticmethod
+    def _task_history(db, task, revision, timestamp, *, reviewer=None, origin="user"):
+        db.execute(
+            """INSERT INTO manual_task_history(task_id, project_revision, recorded_at, reviewer, origin, record)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (task["task_id"], revision, timestamp, reviewer, origin, _encode(task)),
+        )
+
     def manual_task(self, expected, task_id, stage, capability, reason, next_action, *,
-                    status="open", outputs=()):
+                    status="open", outputs=(), blocking=None, requires_output=None,
+                    completion_note=None, reviewer=None, confirmed=False):
         _id(task_id, "task ID")
         if status not in ("open", "done", "waived") or not all(
             value and value.strip() for value in (capability, reason, next_action)
@@ -464,15 +567,45 @@ class Project:
             report = self._report(db, metadata)
             if stage not in STAGES or report["stages"][stage]["status"] == "inapplicable":
                 raise StateError("manual task must use an applicable stage")
-            known = {row["ref"] for row in report["artifacts"]}
-            if set(output_versions) - known:
-                raise StateError("manual task output must name a registered artifact version")
+            existing = next((task for task in report["manual_tasks"] if task["task_id"] == task_id), None)
+            if existing:
+                if (stage != existing["stage_id"]
+                        or blocking is not None and blocking != existing["blocking"]
+                        or requires_output is not None and requires_output != existing["requires_output"]):
+                    raise StateError("manual task stage and requirements are fixed after creation")
+                blocking = existing["blocking"]
+                requires_output = existing["requires_output"]
+            else:
+                blocking = bool(blocking)
+                requires_output = bool(output_versions) if requires_output is None else requires_output
+            if status == "waived" and blocking:
+                self._confirmation(reviewer, confirmed, reason, needs_reason=True)
+            if status == "done":
+                if requires_output and not output_versions:
+                    raise StateError("this task requires at least one registered output")
+                if not requires_output and not (completion_note and completion_note.strip()):
+                    raise StateError("completion without a required artifact needs a completion note")
+            eligible = set(report["stages"][stage]["artifact_versions"])
+            if invalid := set(output_versions) - eligible:
+                raise StateError(f"invalid output versions for {stage}: {', '.join(sorted(invalid))}; "
+                                 "use current, intact, non-stale versions from this stage")
             now = _now()
+            task = {
+                "task_id": task_id, "stage_id": stage, "capability": capability, "reason": reason,
+                "next_action": next_action, "status": status, "output_versions": output_versions,
+                "created_at": existing["created_at"] if existing else now, "updated_at": now,
+                "blocking": blocking, "requires_output": requires_output, "completion_note": completion_note,
+            }
             db.execute(
-                """INSERT INTO manual_tasks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT(task_id) DO UPDATE SET stage_id=excluded.stage_id,
-                   capability=excluded.capability, reason=excluded.reason, next_action=excluded.next_action,
-                   status=excluded.status, output_versions=excluded.output_versions, updated_at=excluded.updated_at""",
-                (task_id, stage, capability, reason, next_action, status, _encode(output_versions), now, now),
+                """INSERT INTO manual_tasks (
+                    task_id, stage_id, capability, reason, next_action, status, output_versions,
+                    created_at, updated_at, blocking, requires_output, completion_note)
+                   VALUES (:task_id, :stage_id, :capability, :reason, :next_action, :status, :output_versions,
+                           :created_at, :updated_at, :blocking, :requires_output, :completion_note)
+                   ON CONFLICT(task_id) DO UPDATE SET capability=excluded.capability, reason=excluded.reason,
+                   next_action=excluded.next_action, status=excluded.status, output_versions=excluded.output_versions,
+                   updated_at=excluded.updated_at, completion_note=excluded.completion_note""",
+                {**task, "output_versions": _encode(output_versions)},
             )
+            self._task_history(db, task, expected, now, reviewer=reviewer if confirmed else None)
         return {"revision": expected + 1, "task_id": task_id, "status": status}

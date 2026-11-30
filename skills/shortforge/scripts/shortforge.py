@@ -18,8 +18,8 @@ def _layer_arguments(command):
     command.add_argument("--video", type=Path, help="video overrides JSON file")
 
 
-def _confirmation_arguments(command):
-    command.add_argument("--reviewer", required=True, help="name or label of the human reviewer")
+def _confirmation_arguments(command, *, required=True):
+    command.add_argument("--reviewer", required=required, help="name or label of the human reviewer")
     command.add_argument("--confirm", action="store_true", help="attest that the named reviewer explicitly agreed")
 
 
@@ -32,8 +32,11 @@ def main(argv=None):
         "resume": "inspect saved state and identify the next action",
         "record-artifact": "copy a file into immutable artifact storage",
         "decide": "record a human decision for the exact current review set",
-        "reconfigure": "apply an explicitly reviewed configuration",
+        "reconfigure": "resolve a new full configuration from defaults and selected layers",
+        "patch-config": "apply a reviewed partial update to the current configuration",
         "manual-task": "record or update manual work",
+        "retire-artifact": "retire a current artifact version and keep its history",
+        "migrate": "upgrade a schema 1 project to schema 2",
     }
     entries = {name: commands.add_parser(name, help=help, description=help) for name, help in help_text.items()}
     for name, command in entries.items():
@@ -60,9 +63,11 @@ def main(argv=None):
     entry.add_argument("--reason")
     _confirmation_arguments(entry)
 
-    entry = entries["reconfigure"]
-    entry.add_argument("--reason", required=True)
-    _confirmation_arguments(entry)
+    for name in ("reconfigure", "patch-config", "retire-artifact"):
+        entries[name].add_argument("--reason", required=True)
+        _confirmation_arguments(entries[name])
+    entries["patch-config"].add_argument("--patch", type=Path, required=True, help="video-shaped JSON patch")
+    entries["retire-artifact"].add_argument("--artifact", required=True, metavar="ID@VERSION")
 
     entry = entries["manual-task"]
     entry.add_argument("--task", required=True, help="stable task ID")
@@ -72,12 +77,18 @@ def main(argv=None):
     entry.add_argument("--next-action", required=True)
     entry.add_argument("--status", choices=("open", "done", "waived"), default="open")
     entry.add_argument("--output", action="append", default=[], metavar="ID@VERSION")
+    entry.add_argument("--blocking", action="store_true", default=None, help="block this stage until resolved")
+    entry.add_argument("--requires-output", action="store_true", default=None, help="require registered output on completion")
+    entry.add_argument("--completion-note", help="record what was completed when no artifact is required")
+    _confirmation_arguments(entry, required=False)
 
     args = parser.parse_args(argv)
     try:
         project = Project(args.workspace, args.project)
         if args.command in ("status", "resume"):
             result = project.status()
+        elif args.command == "migrate":
+            result = project.migrate(args.expected_revision)
         elif args.command in ("init", "reconfigure"):
             layers = {name: getattr(args, name) for name in ("preset_id", "preset_file", "channel", "video")}
             if args.command == "init":
@@ -91,9 +102,18 @@ def main(argv=None):
         elif args.command == "decide":
             result = project.decide(args.expected_revision, args.stage, args.action, args.artifact,
                                     args.reviewer, confirmed=args.confirm, reason=args.reason, scope=args.scope)
+        elif args.command == "patch-config":
+            result = project.patch_configuration(args.expected_revision, args.reviewer, args.reason,
+                                                 args.patch, confirmed=args.confirm)
+        elif args.command == "retire-artifact":
+            result = project.retire(args.expected_revision, args.artifact, args.reviewer,
+                                    args.reason, confirmed=args.confirm)
         else:
             result = project.manual_task(args.expected_revision, args.task, args.stage, args.capability,
-                                         args.reason, args.next_action, status=args.status, outputs=args.output)
+                                         args.reason, args.next_action, status=args.status, outputs=args.output,
+                                         blocking=args.blocking, requires_output=args.requires_output,
+                                         completion_note=args.completion_note, reviewer=args.reviewer,
+                                         confirmed=args.confirm)
         print(json.dumps(result, indent=2, allow_nan=False))
     except (ConfigurationError, StateError, OSError, sqlite3.Error, RuntimeError) as error:
         print(f"ShortForge: {error}", file=sys.stderr)

@@ -195,12 +195,13 @@ class ProjectTests(unittest.TestCase):
 
     def test_manual_task_open_and_waived(self):
         task = self.project.manual_task(self.revision(), "voice-recording", "brief",
-                                        "voice", "Tool unavailable", "Ask narrator to record")
+                                        "voice", "Tool unavailable", "Ask narrator to record", blocking=True)
         self.assertEqual(task["status"], "open")
         self.assertEqual(self.project.status()["open_manual_tasks"][0]["task_id"], "voice-recording")
         self.assertEqual(self.project.status()["next"]["task_id"], "voice-recording")
         self.project.manual_task(self.revision(), "voice-recording", "brief", "voice",
-                                 "Reviewer chose text only", "Proceed with captions", status="waived")
+                                 "Reviewer chose text only", "Proceed with captions", status="waived",
+                                 reviewer="Reviewer", confirmed=True)
         self.assertEqual(self.project.status()["open_manual_tasks"], [])
 
     def test_registered_path_rejects_traversal_and_absolute_paths(self):
