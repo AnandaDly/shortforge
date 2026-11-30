@@ -8,7 +8,8 @@ Choose a structure that fits the intent. Explain a useful change with problem–
 
 - Use stable segment and speaker IDs. Per beat, supply spoken copy, narrative purpose, estimated offsets, visual intent, and material claim links. Silent beats carry an empty spoken string and no speaker. Keep production instructions outside the spoken text. Fit the CTA to the promise and profile, or omit it when it would weaken the ending. Provide separate actor or camera notes.
 - Estimate from an appropriate language-specific counting unit and pace, plus deliberate pauses and silent action. For word-based narration, start from the configured rate when that pace suits the language and delivery. For other languages, use reviewed syllable or character counts with a relevant rate, or estimate with a timed read. The JSON duration check uses the chosen units, configured rate and pause allowance. Label planned timings as estimated.
-- Share one base script when the targets can use it. Compare effective duration and CTA settings before creating a variant. Use an alternate timeline when the runtime or editorial treatment changes. Keep unchanged segment IDs where beats still represent the same work. Link the storyboard and voice packages to the exact script version used.
+- Attach the selected hook to the opening segment IDs and describe its spoken, visual or combined realization. If the opening is visual, anchor the visible action and let narration serve a separate purpose. Realize a variant's selected hook in its own timeline.
+- Share one base script when the targets can use it. Compare effective duration and CTA settings before creating a variant. Explain deliberate shorter cuts, pauses, and visual holds. Give each variant a rhythm rationale. Keep unchanged segment IDs where beats still represent the same work. Link the storyboard and voice packages to the exact script version used.
 
 ## Editorial review
 

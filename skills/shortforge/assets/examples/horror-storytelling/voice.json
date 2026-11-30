@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "voice",
   "casting": [
     {
@@ -35,7 +35,7 @@
       "speaker": "neighbor",
       "start_ms": 6500,
       "end_ms": 13000,
-      "delivery": "Pause after me, then deliver the warning softly."
+      "delivery": "Start with familiar reassurance, pause after me, then give the warning at the same low volume. Keep the second location out of the voice performance."
     },
     {
       "segment_id": "beat-3",

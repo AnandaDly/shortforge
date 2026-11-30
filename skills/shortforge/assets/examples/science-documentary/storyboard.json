@@ -1,12 +1,12 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "storyboard",
   "timing_basis": "estimated",
   "scenes": [
     {
       "id": "shot-1",
       "start_ms": 0,
-      "end_ms": 6500,
+      "end_ms": 5500,
       "segment_ids": [
         "beat-1"
       ],
@@ -21,12 +21,17 @@
       "camera": "Locked tripod",
       "movement": "Static",
       "transition": "Match blue patch to diagram",
-      "asset_source": "original footage"
+      "asset": {
+        "category": "original-footage",
+        "description": "Shoot an original vertical take from the specified framing."
+      },
+      "video_prompt": "Vertical 5.5-second live-action shot at 9:16. Start with an off-center dark window edge and a blue patch beyond it. Hold the camera still as focus travels from the frame to sky. End on a blue patch filling the center for a graphic match. Keep exposure fixed and keep the Sun outside the frame.",
+      "image_prompt": "Vertical 9:16 cinematic storyboard still, blue daylight patch through an off-center dark window frame, soft natural texture, spatial depth, no Sun in frame, no labels or logos."
     },
     {
       "id": "shot-2",
-      "start_ms": 6500,
-      "end_ms": 13000,
+      "start_ms": 5500,
+      "end_ms": 12000,
       "segment_ids": [
         "beat-2"
       ],
@@ -41,14 +46,17 @@
       "camera": "Orthographic diagram view",
       "movement": "Slow push into the air cluster",
       "transition": "Cut on the blue arrow",
-      "asset_source": "original vector diagram",
       "image_prompt": "Vertical flat editorial vector illustration, pale sunlight beam entering a slate air field, sparse red arrows and more blue arrows redirecting, open space for separately added labels, no logos.",
-      "video_prompt": "Vertical flat editorial vector illustration, pale sunlight beam entering a slate air field, sparse red arrows and more blue arrows redirecting, open space for separately added labels, no logos. Movement: Slow push into the air cluster. Keep action: Show more blue arrows redirecting than red ones."
+      "video_prompt": "Vertical 6.5-second original graphic. Start on a thin neutral beam entering from the upper left. During the first two seconds reveal a sparse field of pale molecules, then branch blue arrows in several directions and one red arrow. Ease the camera forward as the beam holds. End with a blue arrow on the center-right aimed toward the next sightline. Keep red and blue labels as separate overlays.",
+      "asset": {
+        "category": "vector-illustration",
+        "description": "Use original illustrations and retain editable layers."
+      }
     },
     {
       "id": "shot-3",
-      "start_ms": 13000,
-      "end_ms": 19500,
+      "start_ms": 12000,
+      "end_ms": 18500,
       "segment_ids": [
         "beat-3"
       ],
@@ -63,9 +71,12 @@
       "camera": "Orthographic to original window angle",
       "movement": "Follow the blue arrow briefly",
       "transition": "Match to the opening sky",
-      "asset_source": "motion graphics",
       "image_prompt": "Vertical slate vector diagram, a single blue arrow turns toward an observer icon outside the direct beam, clear diagram margins.",
-      "video_prompt": "Vertical slate vector diagram, a single blue arrow turns toward an observer icon outside the direct beam, clear diagram margins. Movement: Follow the blue arrow briefly. Keep action: Track one redirected blue arrow to the observer, then match to the window blue."
+      "video_prompt": "Vertical 6.5-second graphic-to-footage match. Start on the single blue arrow in the slate diagram. Move the arrow toward a stationary eye icon, then hold it for the last spoken phrase. At the cut match the blue patch from the opening. Keep the direct sunlight beam out of the viewer sightline and keep diagram geometry stable.",
+      "asset": {
+        "category": "motion-graphics",
+        "description": "Animate original shapes and separate labels in the editor."
+      }
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "script",
   "language": "en",
   "idea_id": "main",
@@ -33,7 +33,8 @@
   "timing_basis": "estimated",
   "speech_timing": {
     "unit": "words",
-    "units_per_minute": 150
+    "units_per_minute": 150,
+    "basis": "profile"
   },
   "segments": [
     {
@@ -46,7 +47,8 @@
       "visual_intent": "Keep the brass door closed and centered",
       "spoken_units": 6,
       "pause_ms": 300,
-      "claims": []
+      "claims": [],
+      "timing_intent": "Let fingers, latch or the listening silhouette carry the remaining hold."
     },
     {
       "id": "beat-2",
@@ -58,7 +60,8 @@
       "visual_intent": "Frame the unmoving latch and the listener's hand",
       "spoken_units": 6,
       "pause_ms": 300,
-      "claims": []
+      "claims": [],
+      "timing_intent": "Let fingers, latch or the listening silhouette carry the remaining hold."
     },
     {
       "id": "beat-3",
@@ -70,7 +73,17 @@
       "visual_intent": "Hold the door in frame as the listener turns away",
       "spoken_units": 7,
       "pause_ms": 300,
-      "claims": []
+      "claims": [],
+      "timing_intent": "Let fingers, latch or the listening silhouette carry the remaining hold."
     }
-  ]
+  ],
+  "runtime_intent": "Keep only the three suspense beats, then cut directly to black before the maximum runtime.",
+  "hook_realization": {
+    "mode": "combined",
+    "segment_ids": [
+      "beat-1"
+    ],
+    "description": "Speak the impossible line while the door remains visibly closed.",
+    "visual": "Frame the fixed brass latch and the hand that stops short."
+  }
 }

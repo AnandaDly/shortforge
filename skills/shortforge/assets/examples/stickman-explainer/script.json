@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "script",
   "language": "en",
   "idea_id": "main",
@@ -29,7 +29,8 @@
   "timing_basis": "estimated",
   "speech_timing": {
     "unit": "words",
-    "units_per_minute": 150
+    "units_per_minute": 150,
+    "basis": "profile"
   },
   "segments": [
     {
@@ -42,7 +43,8 @@
       "visual_intent": "A stick figure hunts for a lost note",
       "spoken_units": 5,
       "pause_ms": 300,
-      "claims": []
+      "claims": [],
+      "timing_intent": "Leave the illustration on screen after the line so the note's action reads."
     },
     {
       "id": "beat-2",
@@ -54,7 +56,8 @@
       "visual_intent": "A tray appears under the airborne note",
       "spoken_units": 8,
       "pause_ms": 300,
-      "claims": []
+      "claims": [],
+      "timing_intent": "Leave the illustration on screen after the line so the note's action reads."
     },
     {
       "id": "beat-3",
@@ -66,7 +69,8 @@
       "visual_intent": "The same note slides safely into one tray",
       "spoken_units": 4,
       "pause_ms": 300,
-      "claims": []
+      "claims": [],
+      "timing_intent": "Leave the illustration on screen after the line so the note's action reads."
     }
   ],
   "variants": {
@@ -81,10 +85,11 @@
           "speaker": "narrator",
           "text": "Where did that idea go?",
           "purpose": "Show the familiar problem",
-          "visual_intent": "A stick figure hunts for a lost note",
+          "visual_intent": "Start tight on the falling note and empty space, then reveal the trays.",
           "spoken_units": 5,
           "pause_ms": 300,
-          "claims": []
+          "claims": [],
+          "timing_intent": "Use a readable motion and hold through the end of the four-second beat."
         },
         {
           "id": "beat-2",
@@ -96,7 +101,8 @@
           "visual_intent": "A tray appears under the airborne note",
           "spoken_units": 8,
           "pause_ms": 300,
-          "claims": []
+          "claims": [],
+          "timing_intent": "Use a readable motion and hold through the end of the four-second beat."
         },
         {
           "id": "beat-3",
@@ -108,9 +114,29 @@
           "visual_intent": "The same note slides safely into one tray",
           "spoken_units": 4,
           "pause_ms": 300,
-          "claims": []
+          "claims": [],
+          "timing_intent": "Use a readable motion and hold through the end of the four-second beat."
         }
-      ]
+      ],
+      "rhythm_intent": "Use four-second beats and cut on the falling note. Keep the final placement pause.",
+      "selected_hook": "alternate",
+      "hook_realization": {
+        "mode": "visual",
+        "segment_ids": [
+          "beat-1"
+        ],
+        "description": "Show the need for a landing pad before explaining it.",
+        "visual": "Begin tight on the falling note and an empty gap under it, then widen to reveal the scattered trays."
+      }
     }
+  },
+  "runtime_intent": "Stop after the note lands. The short spoken instructions leave intentional visual holds, and the upper runtime is a ceiling.",
+  "hook_realization": {
+    "mode": "visual",
+    "segment_ids": [
+      "beat-1"
+    ],
+    "description": "Start the action with a note visibly escaping the figure.",
+    "visual": "The note escapes before the figure can file it."
   }
 }

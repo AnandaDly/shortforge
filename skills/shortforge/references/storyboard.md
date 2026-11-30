@@ -4,10 +4,21 @@ Read the selected script timeline and creative direction. Use stable scene IDs a
 
 For each scene, explain its visual purpose before picking the shot. Describe subject, action, environment, composition, framing, light, camera viewpoint and movement, and the cut or transition. Let the shot deliver its own evidence, gag, reveal, or emotional change. Decide whether the best source is owned footage, licensed stock, gameplay, vector art, motion graphics, 2D or 3D animation, a generated image or clip, or a mix. Record what the producer needs to create, acquire, or verify.
 
+## Production handoff by source
+
+| Source | Supply |
+| --- | --- |
+| Original footage or gameplay | Shot or capture brief with framing, action, capture window and continuity. Record footage ownership and any game footage usage restrictions. |
+| Licensed stock | Search criteria, coverage or angle needed, license and credits to confirm. Record the actual item only when known. |
+| Vector illustration or motion graphics | Layout, palette, layer and label separation. For motion, specify transitions and the ending pose. |
+| 2D or 3D animation | Required characters, poses, props and environment. Specify reusable artwork or rigs when available and describe action beats. |
+| AI image or AI video | Supply the applicable provider-neutral prompt and cleared continuity anchors. |
+| Mixed | List separate categorized source requirements. Include prompts for the generated components. |
+
 ## Production prompts
 
-- For a still, specify subject, spatial relationships, frame and aspect, environment, source of light, and relevant visual anchors. Include needed space for labels or captions. Keep essential readable graphics separate when the production method makes them unreliable.
-- For a moving shot, describe opening frame, action over time, camera direction and movement, final framing, and continuity that must survive. Use the shot budget and achievable movement.
+- Build a still prompt around the subject and appearance, spatial relationships, frame and aspect, environment, source of light, style, and visual anchors. Reserve space for captions or labels. Include constraints such as a locked wardrobe or room layout. Keep readable graphics on a separate layer when practical.
+- Author the moving shot as its own brief. Give the opening frame, beat-by-beat action, subject and camera movement, pace and duration, ending frame, and constraints that must survive motion. For text-to-video, specify the opening composition in full. For image-to-video, name the cleared start frame and say what must move, hold, and land on the final frame. Use achievable movement for the shot duration.
 - Keep the master scene provider-neutral. Produce a separate optional model-specific derivative when a requested model's current official format is verified. Record provider, model, interface, source and date. Offer a manual shot brief when the model or its format is unavailable.
 
 ## Continuity

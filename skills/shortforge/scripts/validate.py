@@ -9,7 +9,8 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 from configuration import ConfigurationError, editorial_advisory, load_json, resolve, resolve_platform
-from creative import CreativeError, validate_creative
+from creative import CreativeError, timing_advisories, validate_creative
+from creative_export import FORMATS, export_creative
 from project_state import Project
 
 
@@ -60,9 +61,12 @@ def main(argv=None):
     project.add_argument("--workspace", type=Path, required=True)
     project.add_argument("--project", required=True)
     creative = commands.add_parser("creative", help="check creative JSON and its declared inputs")
-    creative.add_argument("artifact", type=Path)
-    creative.add_argument("--input", action="append", type=Path, default=[], help="upstream creative JSON file")
-    creative.add_argument("--config", type=Path, help="resolved base configuration JSON")
+    export = commands.add_parser("export", help="derive a readable companion from validated creative JSON")
+    for command in (creative, export):
+        command.add_argument("artifact", type=Path)
+        command.add_argument("--input", action="append", type=Path, default=[], help="upstream creative JSON file")
+        command.add_argument("--config", type=Path, help="resolved base configuration JSON")
+    export.add_argument("--format", choices=FORMATS, default="markdown")
     profile = commands.add_parser("profile", help="validate a channel profile with its preset and defaults")
     profile.add_argument("channel", type=Path)
     resolved = commands.add_parser("resolve", help="print a validated resolved configuration as JSON")
@@ -84,7 +88,7 @@ def main(argv=None):
             report = Project(args.workspace, args.project).status(validate=True)
             print(json.dumps(report, indent=2, allow_nan=False))
             return int(bool(report["integrity_failures"] or report["missing_dependencies"]))
-        if args.command == "creative":
+        if args.command in ("creative", "export"):
             inputs = {}
             for path in args.input:
                 document = load_json(path)
@@ -92,9 +96,16 @@ def main(argv=None):
                 if not isinstance(kind, str) or kind in inputs:
                     raise CreativeError("inputs must have distinct creative kind fields")
                 inputs[kind] = document
-            validate_creative(load_json(args.artifact), inputs=inputs,
-                              config=load_json(args.config) if args.config else None)
-            print("Creative structure valid")
+            document = load_json(args.artifact)
+            config = load_json(args.config) if args.config else None
+            validate_creative(document, inputs=inputs, config=config)
+            if args.command == "export":
+                sys.stdout.reconfigure(encoding="utf-8")
+                print(export_creative(document, args.format), end="")
+            else:
+                print("Creative structure valid")
+                for warning in timing_advisories(document, config):
+                    print(f"ShortForge timing advisory: {warning}", file=sys.stderr)
             return 0
         result = resolve(
             preset_id=args.preset,

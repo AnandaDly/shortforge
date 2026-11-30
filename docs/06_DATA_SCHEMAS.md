@@ -87,6 +87,6 @@ Use structured JSON for fields the workflow checks and optionally companion Mark
 
 For optional deliverables that are inapplicable, record a reason against the affected stage. Store rendered media and source files outside JSON. The implementation plan tracks the remaining post-production and publishing contracts. [Implementation plan](09_IMPLEMENTATION_PLAN.md)
 
-### Creative contract 1
+### Creative artifact contracts
 
-The installed bundle includes the exact fields, dependency rules, and timing checks for versioned research, evidence, script, direction, continuity, storyboard and voice records. Post-production and publishing retain the planned contracts above. [Bundled creative artifact contract](../skills/shortforge/references/creative-contract.md)
+The installed bundle includes version 1 compatibility and the refined version 2 fields, guided dependency rules, timing advisories and export formats. Creative artifact versions are independent of the persisted SQLite schema. Post-production and publishing retain the planned contracts above. [Bundled creative artifact contract](../skills/shortforge/references/creative-contract.md)

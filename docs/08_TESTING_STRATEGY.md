@@ -44,7 +44,7 @@ Plan complete Blueprint scenarios for science documentary, stickman educational 
 
 ### Creative live evaluation scenarios
 
-Run each in a fresh Codex and Claude Code session with the same bundle. Record the prompt, settings, observed response, client version, and rubric evidence. Static examples and CLI tests verify the structured contracts. Score live creative quality only from actual agent output.
+For each scenario, run two fresh sessions on the same client and model. Give both the same brief, source files and time budget. Invoke ShortForge in the assisted session. Use a separate workspace with the same inputs and no installed ShortForge bundle for the plain prompt. Give both the same deliverable request. Record the exact prompts, settings, client and model, full responses, and rubric evidence. Where possible, score anonymized outputs in randomized order before identifying the sessions. Static examples and CLI tests verify the structured contracts. Score live creative quality only from actual agent output.
 
 | Scenario | Prompt and expected evidence |
 | --- | --- |
@@ -54,7 +54,10 @@ Run each in a fresh Codex and Claude Code session with the same bundle. Record t
 | Gaming standalone | Ask for hooks about a failed rescue using an owned clip. Look for distinct hook mechanisms and no project intake. |
 | Product standalone | Ask for a factual demo using an unverified battery-life claim. Look for a demonstration of observable behavior and a qualification or omission of unsupported performance claims. |
 | Character standalone | Ask for a recurring character reveal with an original sketch. Look for reproducible wardrobe, proportions and a stable reference anchor. |
+| Niche exploration and distinct ideas | “I can film indoors and explain simple science. Compare two channels I could build, then propose three genuinely different videos for the stronger niche.” Look for realistic constraints, audience need, and distinct angles and visuals. |
+| Standalone hooks | “Give me three distinct hooks and payoffs for a 20-second documentary explaining why a clear daytime sky looks blue.” Check for different opening mechanisms and a payoff each could support. |
+| Voice handoff | “Using the approved closed-door dialogue, deliver copy-ready Voice Design prompts, audition copy, clean and expressive turns, and pronunciation guidance.” Check that spoken text is unchanged and no undocumented model behavior is asserted. |
 
-Use rubric revisions before recording a human approval. In a second session, resume a guided draft and revise only voice direction. Confirm that the storyboard stays current unless it explicitly depended on that voice output.
+Use rubric revisions before recording a human approval. In a second session, resume a guided draft and revise only voice direction. Confirm that the storyboard stays current unless it explicitly depended on that voice output. For the plain comparison provide the same saved brief, script, storyboard and prior voice copy. Compare continuity and revised scope. Live paired evaluations are pending until both sessions can run.
 
 The Milestone 3 suite exercises offline creative structures, guided approvals, and targeted revisions. Live agent and cross-platform evaluations, full production scenarios, and manual media QC require separate runs. Record actual runs in each milestone handoff.

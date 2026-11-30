@@ -29,6 +29,14 @@ REFERENCE_TYPES = {
     "channel_asset": {"visual", "audio", "motion", "text"}, "description": {"text"},
 }
 TARGETS = {"youtube-shorts", "instagram-reels", "tiktok"}
+CREATIVE_VERSIONS = {1, 2}
+ASSET_CATEGORIES = {"original-footage", "licensed-stock", "gameplay", "vector-illustration",
+                    "motion-graphics", "2d-animation", "3d-animation", "ai-image", "ai-video", "mixed"}
+REQUIRED_DOMAINS = {
+    "research": {"content", "audience"}, "script": {"content", "audience", "editing", "platform"},
+    "direction": {"visual"}, "storyboard": {"visual", "editing", "platform"},
+    "voice": {"voice"}, "continuity": {"visual"},
+}
 
 
 class CreativeError(ValueError):
@@ -146,6 +154,80 @@ def _timeline(rows):
     return end
 
 
+def _normalize_spoken(text):
+    return " ".join(re.findall(r"[^\W_]+", text.casefold()))
+
+
+def _hook_realization(timeline, segments, hook):
+    realization = _object(timeline.get("hook_realization"), "hook_realization")
+    _choices(realization.get("mode"), {"spoken", "visual", "combined"}, "hook realization mode")
+    _text(realization, "description")
+    ids = _array(realization, "segment_ids")
+    _links(ids, segments, "hook segment IDs")
+    _require(ids and ids == list(segments)[:len(ids)], "hook segments must be an opening prefix")
+    if realization["mode"] in ("visual", "combined"):
+        _text(realization, "visual")
+    if realization["mode"] in ("spoken", "combined"):
+        actual = _normalize_spoken(" ".join(segments[identifier]["text"] for identifier in ids))
+        expected = _normalize_spoken(hook["opening"])
+        _require(expected and (actual == expected or actual.startswith(expected + " ")),
+                 "spoken hook opening must begin the linked spoken copy")
+
+
+def required_domains(doc):
+    """Return the minimum configuration references for a creative artifact."""
+    kind = doc["kind"]
+    if doc["schema_version"] == 1:
+        return {"editing", "platform"} if kind in ("script", "storyboard") else set()
+    domains = REQUIRED_DOMAINS.get(kind, set())
+    if kind == "script":
+        for timeline in _variants(doc, "script").values():
+            timing = timeline.get("speech_timing", doc.get("speech_timing", {}))
+            if timing.get("basis") == "profile" and any(segment["text"].strip() for segment in timeline["segments"]):
+                return domains | {"voice"}
+    return domains
+
+
+def timing_advisories(doc, config=None):
+    """Return editorial prompts for validated scripts without changing validity."""
+    if doc["kind"] != "script":
+        return []
+    messages = []
+    variants = _variants(doc, "script", config)
+    for target, timeline in variants.items():
+        label = target or "base"
+        settings = resolve_platform(config, target) if config and target else config
+        timing = timeline.get("speech_timing", doc.get("speech_timing"))
+        rate = timing["units_per_minute"]
+        segments = timeline["segments"]
+        if settings:
+            runtime = settings["editing"]["target_duration_ms"]
+            if runtime - segments[-1]["end_ms"] >= max(3000, runtime // 5) and not timeline.get("runtime_intent"):
+                messages.append(f"{label}: significant unused target runtime; explain the shorter cut or revise the pacing.")
+            if target is None and not timeline.get("runtime_intent"):
+                for platform in config["platform"]["targets"]:
+                    if platform in variants:
+                        continue
+                    effective = resolve_platform(config, platform)["editing"]["target_duration_ms"]
+                    if effective != runtime and effective - segments[-1]["end_ms"] >= max(3000, effective // 5):
+                        messages.append(f"{platform}: significant unused target runtime in the shared cut; review its pacing.")
+            profile_rate = settings["voice"].get("words_per_minute")
+            if (timing["unit"] == "words" and profile_rate and rate != profile_rate
+                    and any(segment["spoken_units"] for segment in segments) and not timing.get("reason")):
+                messages.append(f"{label}: narration rate {rate} differs from confirmed {profile_rate} WPM; explain the choice.")
+        for segment in segments:
+            name = f"{label} {segment['id']}"
+            span = segment["end_ms"] - segment["start_ms"]
+            spoken = estimate_ms(segment["spoken_units"], rate)
+            if span >= 2500 and spoken * 2 < span and not segment.get("timing_intent"):
+                messages.append(f"{name}: {'sparse speech' if spoken else 'silent beat'}; describe what carries the hold.")
+            if segment["pause_ms"] >= 500 and not segment.get("pause_intent"):
+                messages.append(f"{name}: describe the purpose of the planned pause.")
+        if target and not timeline.get("rhythm_intent"):
+            messages.append(f"{target}: explain how the variant changes rhythm or preserves the base pacing.")
+    return messages
+
+
 def _script(doc, inputs, config):
     _text(doc, "language", "structure", "payoff")
     hooks = _index(doc, "hooks")
@@ -178,9 +260,21 @@ def _script(doc, inputs, config):
         end = _timeline(segments.values())
         timing = _object(timeline.get("speech_timing", doc.get("speech_timing")), "speech_timing")
         _choices(timing.get("unit"), {"words", "syllables", "characters"}, "speech timing unit")
+        if doc["schema_version"] == 2:
+            _choices(timing.get("basis"), {"profile", "custom"}, "speech timing basis")
+            _require(timing["basis"] != "profile" or timing["unit"] == "words",
+                     "the configured WPM rate uses word units; choose custom timing for other units")
+        for field in ("runtime_intent", "rhythm_intent"):
+            if field in timeline:
+                _text(timeline, field)
+        if "reason" in timing:
+            _text(timing, "reason")
         rate = _integer(timing.get("units_per_minute"), "units_per_minute", 1)
         for segment in segments.values():
             _text(segment, "purpose", "visual_intent")
+            for field in ("timing_intent", "pause_intent"):
+                if field in segment:
+                    _text(segment, field)
             spoken = segment.get("text")
             _require(isinstance(spoken, str), "segment text: expected spoken text or an empty string")
             units = _integer(segment.get("spoken_units"), "spoken_units")
@@ -204,6 +298,8 @@ def _script(doc, inputs, config):
                     _text(usage, "qualification")
                     _require(usage["qualification"].casefold() in spoken.casefold(),
                              f"claim {claim_id}: qualification must appear in spoken text")
+        if doc["schema_version"] == 2:
+            _hook_realization(timeline, segments, hooks[timeline.get("selected_hook", doc["selected_hook"])])
         if config:
             applicable = [target] if target else [None, *[platform for platform in config["platform"]["targets"]
                                                          if platform not in doc.get("variants", {})]]
@@ -246,10 +342,32 @@ def _direction(doc):
     _text(choices, *choices)
 
 
-def _continuity(doc):
+def _continuity(doc, inputs):
+    references = _index(inputs["direction"], "references", minimum=0) if "direction" in inputs else {}
     for entry in _index(doc, "entries").values():
         _choices(entry.get("type"), {"character", "environment", "prop", "style"}, "continuity type")
         _text(entry, "description", "anchor", "restrictions")
+        if doc["schema_version"] == 2 and "reference_ids" in entry:
+            _links(_array(entry, "reference_ids"), references, "continuity direction reference")
+
+
+def _asset_categories(scene, version):
+    if version == 1:
+        _text(scene, "asset_source")
+        return {scene["asset_source"]}
+    asset = _object(scene.get("asset"), "scene asset")
+    _choices(asset.get("category"), ASSET_CATEGORIES, "asset category")
+    _text(asset, "description")
+    if asset["category"] != "mixed":
+        _require("requirements" not in asset, "asset requirements belong to mixed scenes")
+        return {asset["category"]}
+    requirements = _array(asset, "requirements")
+    _require(len(requirements) >= 2, "mixed assets need at least two requirements")
+    for requirement in requirements:
+        _object(requirement, "asset requirement")
+        _choices(requirement.get("category"), ASSET_CATEGORIES - {"mixed"}, "asset requirement category")
+        _text(requirement, "description")
+    return {requirement["category"] for requirement in requirements}
 
 
 def _storyboard(doc, inputs, config):
@@ -267,7 +385,7 @@ def _storyboard(doc, inputs, config):
         _require(_timeline(scenes.values()) == _timeline(segments.values()), "storyboard duration must match the script")
         for scene in scenes.values():
             _text(scene, "purpose", "subject", "action", "environment", "composition", "framing",
-                  "lighting", "camera", "movement", "transition", "asset_source")
+                  "lighting", "camera", "movement", "transition")
             segment_ids = _array(scene, "segment_ids")
             _links(segment_ids, segments, "scene segment")
             expected = [key for key, segment in segments.items() if segment["start_ms"] < scene["end_ms"]
@@ -277,8 +395,9 @@ def _storyboard(doc, inputs, config):
             for key in ("image_prompt", "video_prompt"):
                 if key in scene:
                     _text(scene, key)
-            if scene["asset_source"] in ("ai-image", "ai-video"):
-                _text(scene, "image_prompt" if scene["asset_source"] == "ai-image" else "video_prompt")
+            for category in _asset_categories(scene, doc["schema_version"]):
+                if category in ("ai-image", "ai-video"):
+                    _text(scene, "image_prompt" if category == "ai-image" else "video_prompt")
         if config and target:
             limit = resolve_platform(config, target)["editing"]["target_duration_ms"]
             _require(max(scene["end_ms"] for scene in scenes.values()) <= limit,
@@ -316,10 +435,44 @@ def _voice(doc, inputs):
     if provider["status"] == "unavailable":
         _text(provider, "reason")
     if provider["status"] == "verified":
-        _text(provider, "provider", "model", "interface", "source_url", "derivative")
+        _text(provider, "provider", "model", "interface", "source_url")
         source = urlsplit(provider["source_url"])
         _require(source.scheme == "https" and source.hostname, "provider format requires a documentation URL")
         _date(provider.get("verified_at"), "verified_at")
+        if doc["schema_version"] == 1:
+            _text(provider, "derivative")
+        else:
+            _derivatives(provider, variants)
+
+
+def _derivatives(provider, variants):
+    _text(provider, "limitations")
+    _require(type(provider.get("synthesis_tested")) is bool, "synthesis_tested must distinguish an actual audition")
+    if provider["synthesis_tested"]:
+        _text(provider, "synthesis_notes")
+    approved = {(target, turn["segment_id"], turn["speaker"]): turn["text"]
+                for target, timeline in variants.items() for turn in timeline["turns"]}
+    entries = _array(provider, "entries")
+    _require(entries, "provider derivative entries are required")
+    seen = set()
+    for entry in entries:
+        _object(entry, "provider derivative entry")
+        _text(entry, "segment_id", "speaker")
+        target = entry.get("target")
+        _require("target" in entry and (target is None or isinstance(target, str)),
+                 "provider derivative target must be a platform ID or null for base")
+        key = (target, entry["segment_id"], entry["speaker"])
+        _require(key in approved and key not in seen, "provider derivative has an unknown or duplicate turn")
+        seen.add(key)
+        spoken = []
+        for part in _array(entry, "parts"):
+            _object(part, "provider derivative part")
+            _require(part.keys() in ({"spoken"}, {"cue"}), "provider parts must contain one spoken fragment or cue")
+            field = next(iter(part))
+            _text(part, field)
+            if field == "spoken":
+                spoken.append(part[field])
+        _require("".join(spoken) == approved[key], "provider derivative must preserve the approved spoken text exactly")
 
 
 def has_speech(script):
@@ -330,19 +483,23 @@ def has_speech(script):
 def validate_creative(doc, *, inputs=None, config=None):
     """Validate structure and declared relationships. Human review verifies substance."""
     _object(doc, "creative artifact")
-    _require(type(doc.get("schema_version")) is int and doc["schema_version"] == 1, "creative schema_version must be 1")
+    _require(type(doc.get("schema_version")) is int and doc["schema_version"] in CREATIVE_VERSIONS,
+             "creative schema_version must be 1 or 2")
     _choices(doc.get("kind"), KINDS, "creative kind")
     kind = doc["kind"]
     inputs = inputs or {}
     for name, document in inputs.items():
         _object(document, f"{name} input")
         _require(document.get("kind") == name and type(document.get("schema_version")) is int
-                 and document["schema_version"] == 1, f"{name} input needs a matching kind and schema_version 1")
+                 and document["schema_version"] in CREATIVE_VERSIONS,
+                 f"{name} input needs a matching kind and supported schema_version")
     if kind == "script":
         _script(doc, inputs, config)
     elif kind == "storyboard":
         _storyboard(doc, inputs, config)
     elif kind == "voice":
         _voice(doc, inputs)
+    elif kind == "continuity":
+        _continuity(doc, inputs)
     else:
-        {"research": _research, "evidence": _evidence, "direction": _direction, "continuity": _continuity}[kind](doc)
+        {"research": _research, "evidence": _evidence, "direction": _direction}[kind](doc)

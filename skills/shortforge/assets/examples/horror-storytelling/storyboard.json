@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "storyboard",
   "timing_basis": "estimated",
   "scenes": [
@@ -24,9 +24,12 @@
       "camera": "Locked eye level",
       "movement": "Static",
       "transition": "Hold into the reply",
-      "asset_source": "original footage",
       "image_prompt": "Vertical cinematic still of a closed dark apartment door with a tarnished brass number, low blue corridor practical, clean negative space, no visible face.",
-      "video_prompt": "Vertical cinematic still of a closed dark apartment door with a tarnished brass number, low blue corridor practical, clean negative space, no visible face. Movement: Static. Keep action: Listener stops a hand short of the handle."
+      "video_prompt": "Vertical wide shot, 6.5 seconds. Start at eye level on a fully closed door while the listener's hand enters slowly from below. Hold the camera locked as the hand stalls before the handle. End on the hand suspended and the door still closed. Keep the cold corridor practical constant and the face outside frame.",
+      "asset": {
+        "category": "original-footage",
+        "description": "Shoot an original vertical take from the specified framing."
+      }
     },
     {
       "id": "shot-2",
@@ -49,9 +52,12 @@
       "camera": "Eye-level insert",
       "movement": "Very slow push",
       "transition": "Cut on the hand pulling back",
-      "asset_source": "original footage",
       "image_prompt": "Close-up of the same tarnished brass door latch, a hesitant hand just below it, blue practical spill, locked door, no text.",
-      "video_prompt": "Close-up of the same tarnished brass door latch, a hesitant hand just below it, blue practical spill, locked door, no text. Movement: Very slow push. Keep action: Hold on the closed latch as an offscreen voice replies."
+      "video_prompt": "Vertical 6.5-second close insert on the fixed brass latch. Begin on a steady latch and hovering fingers as the neighbor speaks offscreen. Push in barely perceptibly as the fingers withdraw. End on an uninterrupted view of the shut latch. Preserve lamp direction and avoid flicker or door movement.",
+      "asset": {
+        "category": "original-footage",
+        "description": "Shoot an original vertical take from the specified framing."
+      }
     },
     {
       "id": "shot-3",
@@ -74,9 +80,12 @@
       "camera": "Behind listener",
       "movement": "Brief measured swivel",
       "transition": "Cut to black on stopped turn",
-      "asset_source": "original footage",
       "image_prompt": "Over-shoulder silhouette in a cold hallway, same dark closed door behind the shoulder, foreground opening into black, restrained atmospheric horror.",
-      "video_prompt": "Over-shoulder silhouette in a cold hallway, same dark closed door behind the shoulder, foreground opening into black, restrained atmospheric horror. Movement: Brief measured swivel. Keep action: Listener begins to turn toward the unseen back of the corridor."
+      "video_prompt": "Vertical 6.5-second behind-the-listener shot. Start locked over the shoulder with the shut door still visible. As the voice shifts behind the listener, let the shoulder turn and briefly swivel the camera toward negative space. Stop before anything is revealed. End with the same door edge at the far side of frame and the rest falling into darkness.",
+      "asset": {
+        "category": "original-footage",
+        "description": "Shoot an original vertical take from the specified framing."
+      }
     }
   ]
 }

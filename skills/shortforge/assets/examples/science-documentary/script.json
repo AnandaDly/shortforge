@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "script",
   "language": "en",
   "idea_id": "main",
@@ -19,7 +19,7 @@
       "promise": "Show how light traveling in another direction reaches a viewer."
     }
   ],
-  "selected_hook": "first",
+  "selected_hook": "alternate",
   "speakers": [
     {
       "id": "narrator",
@@ -29,25 +29,27 @@
   "timing_basis": "estimated",
   "speech_timing": {
     "unit": "words",
-    "units_per_minute": 150
+    "units_per_minute": 150,
+    "basis": "profile"
   },
   "segments": [
     {
       "id": "beat-1",
       "start_ms": 0,
-      "end_ms": 6500,
+      "end_ms": 5500,
       "speaker": "narrator",
-      "text": "Why is the sky blue?",
+      "text": "Look away from the Sun. Where did this blue light come from?",
       "purpose": "Open on the real view",
       "visual_intent": "Look up through a window",
-      "spoken_units": 5,
+      "spoken_units": 12,
       "pause_ms": 300,
-      "claims": []
+      "claims": [],
+      "timing_intent": "Hold the diagram or window framing long enough for the viewer to trace the sightline."
     },
     {
       "id": "beat-2",
-      "start_ms": 6500,
-      "end_ms": 13000,
+      "start_ms": 5500,
+      "end_ms": 12000,
       "speaker": "narrator",
       "text": "Air molecules scatter blue light more strongly than red light.",
       "purpose": "Explain the mechanism",
@@ -59,12 +61,13 @@
           "claim_id": "blue-scattering",
           "framing": "asserted"
         }
-      ]
+      ],
+      "timing_intent": "Hold the diagram or window framing long enough for the viewer to trace the sightline."
     },
     {
       "id": "beat-3",
-      "start_ms": 13000,
-      "end_ms": 19500,
+      "start_ms": 12000,
+      "end_ms": 18500,
       "speaker": "narrator",
       "text": "Some scattered blue light reaches your eyes from across the sky.",
       "purpose": "Answer the opening question",
@@ -76,7 +79,17 @@
           "claim_id": "blue-sightline",
           "framing": "asserted"
         }
-      ]
+      ],
+      "timing_intent": "Hold the diagram or window framing long enough for the viewer to trace the sightline."
     }
-  ]
+  ],
+  "runtime_intent": "Stop on the returned blue patch at 18.5 seconds. Additional explanation would weaken the single-ray payoff.",
+  "hook_realization": {
+    "mode": "combined",
+    "segment_ids": [
+      "beat-1"
+    ],
+    "description": "Ask where the blue light came from while looking away from the Sun.",
+    "visual": "A dark window edge leads the viewer toward blue sky away from the Sun."
+  }
 }

@@ -1,6 +1,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -8,7 +9,8 @@ import unittest
 
 from test_configuration import BUNDLE
 from configuration import load_json, resolve
-from creative import CreativeError, estimate_ms, validate_creative
+from creative import CreativeError, estimate_ms, validate_creative, timing_advisories
+from creative_export import export_creative
 from project_state import Project, StateError
 
 
@@ -21,6 +23,98 @@ def load_example(name):
 
 
 class CreativeTests(unittest.TestCase):
+    def test_realization_checks_opening_ids_and_spoken_text(self):
+        data = load_example("science-documentary")
+        script = data["script"]
+        self.assertEqual(script["schema_version"], 2)
+        realization = script["hook_realization"]
+        realization["segment_ids"] = ["missing"]
+        with self.assertRaisesRegex(CreativeError, "hook segment"):
+            validate_creative(script, inputs=data)
+        realization["segment_ids"] = [script["segments"][0]["id"]]
+        script["hooks"][1]["opening"] = "A different spoken line."
+        with self.assertRaisesRegex(CreativeError, "spoken hook"):
+            validate_creative(script, inputs=data)
+        realization["mode"] = "visual"
+        validate_creative(script, inputs=data)
+
+    def test_timing_advisories_respect_intentional_silence(self):
+        script = load_example("stickman-explainer")["script"]
+        config = resolve(video=load_json(EXAMPLES / "stickman-explainer" / "video.json"))
+        script.pop("runtime_intent", None)
+        segment = script["segments"][0]
+        segment.update(text="", spoken_units=0, speaker=None, pause_ms=0)
+        segment.pop("timing_intent", None)
+        messages = timing_advisories(script, config)
+        self.assertTrue(any("silent" in message for message in messages))
+        self.assertTrue(any("unused" in message for message in messages))
+        segment["timing_intent"] = "Hold the escaping note on screen until it lands."
+        self.assertFalse(any("silent" in message for message in timing_advisories(script, config)))
+
+    def test_asset_category_and_required_prompts(self):
+        data = load_example("horror-storytelling")
+        board = data["storyboard"]
+        scene = board["scenes"][0]
+        scene["asset"]["category"] = "made-up"
+        with self.assertRaisesRegex(CreativeError, "asset category"):
+            validate_creative(board, inputs=data)
+        for category, field in (("ai-image", "image_prompt"), ("ai-video", "video_prompt")):
+            scene["asset"]["category"] = category
+            scene.pop(field, None)
+            with self.subTest(category=category), self.assertRaisesRegex(CreativeError, field):
+                validate_creative(board, inputs=data)
+        scene["asset"] = {"category": "mixed", "description": "Original take with a generated insert.",
+                          "requirements": [{"category": "original-footage", "description": "Film the hall."},
+                                           {"category": "ai-image", "description": "Create the insert."}]}
+        with self.assertRaisesRegex(CreativeError, "image_prompt"):
+            validate_creative(board, inputs=data)
+        scene["image_prompt"] = "Vertical insert of a closed latch under cool practical light."
+        validate_creative(board, inputs=data)
+
+    def test_voice_derivative_and_exports_preserve_spoken_text(self):
+        data = load_example("horror-storytelling")
+        voice = data["voice"]
+        turn = voice["turns"][0]
+        voice["provider_format"] = {
+            "status": "verified", "provider": "ElevenLabs", "model": "Eleven v4", "interface": "Text to Dialogue",
+            "source_url": "https://elevenlabs.io/docs/overview/capabilities/text-to-dialogue",
+            "verified_at": "2026-11-30", "limitations": "Documentation only. Audition in the intended interface.",
+            "synthesis_tested": False,
+            "entries": [{"target": None, "segment_id": turn["segment_id"], "speaker": turn["speaker"],
+                         "parts": [{"cue": "[quietly] "}, {"spoken": turn["text"]}]}],
+        }
+        validate_creative(voice, inputs=data)
+        self.assertIn(turn["text"], export_creative(voice, "clean"))
+        self.assertNotIn("[quietly]", export_creative(voice, "clean"))
+        self.assertIn("[quietly]", export_creative(voice, "provider"))
+        voice["provider_format"]["entries"][0]["parts"][1]["spoken"] = "Unapproved rewrite"
+        with self.assertRaisesRegex(CreativeError, "approved spoken"):
+            validate_creative(voice, inputs=data)
+
+    def test_legacy_script_storyboard_and_voice_still_validate(self):
+        data = load_example("horror-storytelling")
+        for document in data.values():
+            document["schema_version"] = 1
+        data["script"].pop("hook_realization")
+        for scene in data["storyboard"]["scenes"]:
+            scene["asset_source"] = scene.pop("asset")["description"]
+        data["voice"]["provider_format"] = {
+            "status": "verified", "provider": "Example", "model": "Example speech", "interface": "TTS",
+            "source_url": "https://example.com/docs", "verified_at": "2026-11-30", "derivative": "Legacy copy",
+        }
+        for kind, artifact in data.items():
+            validate_creative(artifact, inputs={key: value for key, value in data.items() if key != kind})
+        self.assertIn("Reconcile", export_creative(data["voice"], "provider"))
+
+    def test_sample_handoffs_match_their_structured_source(self):
+        order = ("research", "evidence", "script", "direction", "continuity", "storyboard", "voice")
+        for name in ("science-documentary", "stickman-explainer", "horror-storytelling"):
+            with self.subTest(name=name):
+                data = load_example(name)
+                document = (EXAMPLES / name / "HANDOFF.md").read_text(encoding="utf-8")
+                self.assertEqual(document.split("\n\n", 2)[2],
+                                 "\n\n".join(export_creative(data[kind]).rstrip() for kind in order if kind in data) + "\n")
+
     def test_all_examples_validate_without_network(self):
         for name in ("science-documentary", "stickman-explainer", "horror-storytelling"):
             with self.subTest(example=name):
@@ -121,7 +215,11 @@ class CreativeTests(unittest.TestCase):
 
                 record("brief")
                 review("brief", "brief@1")
-                record("research")
+                with self.assertRaisesRegex(StateError, "approved brief"):
+                    record("research", domains=["content@1", "audience@1"])
+                with self.assertRaisesRegex(StateError, "audience"):
+                    record("research", dependencies=["brief@1"], domains=["content@1"])
+                record("research", dependencies=["brief@1"], domains=["content@1", "audience@1"])
                 links = ["research@1"]
                 if name == "science-documentary":
                     with self.assertRaisesRegex(StateError, "require evidence"):
@@ -131,29 +229,35 @@ class CreativeTests(unittest.TestCase):
                 else:
                     review("research", *links, action="skip", reason="Fictional premise", scope="evidence")
                 review("research", *links)
-                domains = ["editing@1", "platform@1"]
+                domains = ["editing@1", "platform@1", "content@1", "audience@1", "voice@1"]
                 with self.assertRaisesRegex(StateError, "research"):
                     record("script", domains=domains)
+                with self.assertRaisesRegex(StateError, "voice"):
+                    record("script", dependencies=links, domains=domains[:-1])
                 record("script", dependencies=links, domains=domains)
                 review("script", "script@1")
-                record("direction")
+                record("direction", domains=["visual@1"])
                 review("direction", "direction@1")
                 storyboard_deps = ["script@1", "direction@1"]
                 if name == "horror-storytelling":
-                    record("continuity", "storyboard")
+                    record("continuity", "storyboard", domains=["visual@1"])
                     storyboard_deps.append("continuity@1")
-                record("storyboard", dependencies=storyboard_deps, domains=domains)
+                with self.assertRaisesRegex(StateError, "visual"):
+                    record("storyboard", dependencies=storyboard_deps, domains=["editing@1", "platform@1"])
+                record("storyboard", dependencies=storyboard_deps, domains=["editing@1", "platform@1", "visual@1"])
                 reviewed = ["storyboard@1"] + (["continuity@1"] if name == "horror-storytelling" else [])
                 self.assertIn("voice", project.status()["next"]["missing_kinds"])
                 with self.assertRaisesRegex(StateError, "voice"):
                     review("storyboard", *reviewed)
-                record("voice", "storyboard", ["script@1"])
+                record("voice", "storyboard", ["script@1"], ["voice@1"])
                 review("storyboard", *reviewed, "voice@1")
+                if name == "science-documentary":
+                    self._check_patch_invalidation(project, workspace)
                 changed_voice = load_json(fixture / "voice.json")
                 changed_voice["direction"] = "Let the scene change land before adding emphasis."
                 voice_revision = workspace / "voice-revision.json"
                 voice_revision.write_text(json.dumps(changed_voice), encoding="utf-8")
-                record("voice", "storyboard", ["script@1"], source=voice_revision)
+                record("voice", "storyboard", ["script@1"], ["voice@1"], source=voice_revision)
                 status = project.status()
                 self.assertEqual(status["stages"]["direction"]["status"], "approved")
                 self.assertIn("storyboard@1", status["stages"]["storyboard"]["artifact_versions"])
@@ -162,6 +266,26 @@ class CreativeTests(unittest.TestCase):
                 status = project.status()
                 self.assertEqual(status["stale_artifacts"], ["storyboard@1", "voice@2"])
                 self.assertEqual(status["stages"]["direction"]["status"], "approved")
+
+    def _check_patch_invalidation(self, project, workspace):
+        changes = [
+            ({"content": {"language": "vi"}}, {"research@1", "script@1", "storyboard@1", "voice@1"}),
+            ({"voice": {"words_per_minute": 160}}, {"script@1", "storyboard@1", "voice@1"}),
+            ({"visual": {"style": "watercolor"}}, {"direction@1", "storyboard@1"}),
+            ({"platform": {"overrides": {"youtube-shorts": {"target_duration_ms": 26000}}}},
+             {"script@1", "storyboard@1", "voice@1"}),
+        ]
+        for index, (change, stale) in enumerate(changes):
+            with self.subTest(change=change):
+                copied = workspace / f"copy-{index}"
+                copied.mkdir()
+                branch = Project(copied, "story")
+                shutil.copytree(project.root, branch.root)
+                patch = copied / "patch.json"
+                patch.write_text(json.dumps({"config": change}), encoding="utf-8")
+                branch.patch_configuration(branch.status()["revision"], "Reviewer", "Synthetic setting change",
+                                           patch, confirmed=True)
+                self.assertEqual(set(branch.status()["stale_artifacts"]), stale)
 
     def test_legacy_adoption_preserves_history_and_reopens_creative_gate(self):
         with tempfile.TemporaryDirectory() as directory:

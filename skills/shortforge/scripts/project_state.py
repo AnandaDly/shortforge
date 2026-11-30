@@ -11,7 +11,7 @@ import sqlite3
 from uuid import uuid4
 
 from configuration import load_json, patch_resolved, resolve_platform, resolve_with_layers
-from creative import CreativeError, KINDS, has_speech, validate_creative
+from creative import CreativeError, KINDS, has_speech, required_domains, validate_creative
 
 
 SCHEMA_VERSION = 2
@@ -492,10 +492,6 @@ class Project:
             raise StateError(f"creative kind {kind} belongs to stage {KINDS[kind]}")
         inputs = {}
         required = {"script": {"research"}, "storyboard": {"script", "direction"}, "voice": {"script"}}
-        if kind in ("script", "storyboard") and not {"editing", "platform"} <= {
-            ref.split("@")[0] for ref in domains
-        }:
-            raise StateError(f"creative {kind} requires current editing and platform domain references")
         try:
             doc = load_json(source)
             if doc.get("kind") != kind:
@@ -511,7 +507,15 @@ class Project:
                     raise CreativeError(f"dependency {row['ref']} needs a creative {upstream} JSON version")
             if missing := required.get(kind, set()) - inputs.keys():
                 raise CreativeError(f"declare exact dependencies for {', '.join(sorted(missing))}")
+            if doc.get("schema_version") == 2 and kind == "research":
+                brief = report["stages"]["brief"]
+                brief_refs = {row["ref"] for row in report["artifacts"] if row["kind"] == "brief"
+                              and row["ref"] in brief["artifact_versions"]}
+                if brief["status"] != "approved" or not brief_refs.intersection(dependencies):
+                    raise CreativeError("declare the exact approved brief dependency")
             validate_creative(doc, inputs=inputs, config=report["configuration"]["base"])
+            if missing_domains := required_domains(doc) - {ref.split("@")[0] for ref in domains}:
+                raise CreativeError(f"declare current domain references for {', '.join(sorted(missing_domains))}")
         except (ValueError, KeyError, TypeError) as error:
             raise StateError(f"creative {kind}: {error}") from error
         return doc

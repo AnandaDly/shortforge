@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "direction",
   "style_summary": "One shelf for ideas",
   "production_approach": "Use a stick character to make a small process visible immediately.",
@@ -10,7 +10,9 @@
       "access": "inspected",
       "locator": "reference-transcript.txt",
       "rights": "cleared",
-      "modalities": ["text"]
+      "modalities": [
+        "text"
+      ]
     }
   ],
   "observations": [

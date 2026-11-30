@@ -104,6 +104,12 @@ python skills/shortforge/scripts/validate.py creative skills/shortforge/assets/e
 python skills/shortforge/scripts/validate.py creative skills/shortforge/assets/examples/horror-storytelling/storyboard.json --input skills/shortforge/assets/examples/horror-storytelling/script.json --input skills/shortforge/assets/examples/horror-storytelling/continuity.json
 ```
 
-For target-specific constraints, pass `--config` with the resolved configuration JSON from `validate.py resolve`. Guided registration checks the same structure against versioned inputs and the current saved settings. For example, after approving research and evidence, register a script with `--depends research@1 --depends evidence@1 --domain editing@1 --domain platform@1`. Include additional domains when the draft uses them. New projects enforce this contract automatically. Existing projects can adopt it with `enable-creative --workspace . --project demo --expected-revision 3`, using the current revision. Adoption reopens older creative approvals for structured replacement and review.
+For target-specific constraints and timing advisories, pass `--config` with resolved settings from `validate.py resolve`. Guided registration checks versioned inputs and the saved settings. A version 2 script using profile-paced narration and factual evidence declares `--depends research@1 --depends evidence@1 --domain editing@1 --domain platform@1 --domain content@1 --domain audience@1 --domain voice@1`. Use the current domain versions and include additional references when actually used. Existing Milestone 2 projects can adopt structured creative checks with `enable-creative --workspace . --project demo --expected-revision 3`, using the current revision. Version 1 creative artifacts remain readable under their original rules.
+
+Derive creator copy directly from validated JSON. For an entire artifact view use the default Markdown format. For a copy-ready subset, choose a format such as `clean`, `expressive`, `voice-design`, `audition`, `provider`, `image-prompts`, or `video-prompts`.
+
+```text
+python skills/shortforge/scripts/validate.py export skills/shortforge/assets/examples/horror-storytelling/voice.json --input skills/shortforge/assets/examples/horror-storytelling/script.json --format voice-design
+```
 
 Review the planned beats, claims, visual feasibility, and spoken copy before approving. Structural validation checks relationships and timing. It cannot determine whether a claim is true or a scene lands with its audience. The bundled science, stickman, and horror examples cover creative stages through voice and storyboard. Post-production and publishing are later milestones.

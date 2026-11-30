@@ -1,0 +1,20 @@
+# Editorial review of the bundled examples
+
+This is an editorial pass on the static sample artifacts. Scores use 0 for missing or broken, 1 for present but uneven, and 2 for consistently demonstrated. Live model evaluation remains separate.
+
+| Criterion | Science documentary | Stickman explainer | Horror storytelling |
+| --- | --- | --- | --- |
+| Hook strength | 2 · The selected alternative starts away from the Sun and makes the viewer account for light from the sky. | 2 · The escaping note shows the problem immediately. The TikTok variant opens closer on the empty space beneath it. | 2 · The closed door and the line about being called by name create a specific contradiction. |
+| Hook-to-payoff consistency | 2 · `shot-3` tracks the blue ray to the viewer and matches back to the window. | 2 · `shot-3` repeats the note with a changed result. The note stays in one tray. | 2 · `shot-3` moves the listener's attention behind them while the door stays shut. |
+| Clarity | 2 · `beat-2` names scattering and uses unequal color-coded arrows. | 2 · “Capture first. Sort later.” states the action plainly. | 2 · The final spoken line identifies the new location while the latch remains visible. |
+| Originality | 2 · The window-to-diagram match makes a familiar explanation specific to the film. | 2 · The landing pad turns note capture into a physical action with one recurring object. | 2 · The static lock and shifting voice give the haunting a simple visual rule. |
+| Narrative structure | 2 · The script moves from observation to mechanism to restored sightline. | 2 · The three beats show the problem, introduce one tool, then repeat the action. | 2 · A familiar voice escalates into a warning before the spatial twist. |
+| Audience fit | 2 · The guide uses only the science needed for a curious general audience. | 2 · The suggestion suits a creator with scattered notes and leaves sorting for later. | 2 · Quiet delivery and negative space suit low-gore suspense. |
+| Pacing | 2 · The shorter first beat reaches the diagram quickly and the remaining beats leave time to follow the arrows. | 2 · The base gives the action time to read. The TikTok rhythm note explains the faster opening and retained final hold. | 2 · The stationary latch and last turn carry the declared holds. |
+| Information density | 2 · The explanation concentrates on two linked claims. | 2 · Each phrase adds one action; the visual holds carry the remaining time. | 2 · Each short line changes the listener's understanding of the sound. |
+| Visual storytelling | 2 · The Sun stays out of frame while the ray and eye diagram explains where the light came from. | 2 · The same apricot note moves between uncertainty and a stable tray. | 2 · The unbroken view of the latch makes the spatial shift readable. |
+| Evidence integrity | 2 · `blue-scattering` and `blue-sightline` trace to the bundled NASA source record. | 2 · The draft offers a hypothetical technique and makes no empirical promise. | 2 · The premise is explicitly fictional, with a human waiver path in guided work. |
+| Production feasibility | 1 · One window take and original vector shapes are practical. Test the focus transition and small-screen arrow readability before recording. | 2 · Original line art, one accent color, and a fixed desk baseline keep animation effort bounded. | 1 · The shots reuse one hall. Record and audition a pair of spatially distinct takes because the reveal relies on intelligibility. |
+| Profile and preset alignment | 2 · Restrained narration, a real observation and an original diagram suit a cinematic documentary. | 2 · The fixed-line graphite style and simple pacing suit the stickman preset. | 2 · The same cold practical, negative space and restrained delivery reinforce faceless horror. |
+
+Before production, check the science diagram at phone size, confirm the stickman's first frame reads without audio, and audition the horror voice transition in headphones and on a phone speaker. The examples contain estimated timings and planned assets.
