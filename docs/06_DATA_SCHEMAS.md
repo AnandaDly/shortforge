@@ -55,6 +55,8 @@ Supported annotations are `title`, `description`, `$comment`, `examples`, `defau
 
 ## Project and history records
 
+SQLite schema version 1 uses `PRAGMA user_version` and tables for project metadata, snapshots, configuration domain versions, artifacts, decisions and manual tasks. Related writes use an immediate transaction and compare the project revision before mutation. Exact references and layer identities use JSON columns. Configuration snapshots store the resolved values through domain version references, plus IDs and SHA-256 digests of the layer JSON records. Base settings and effective target projections are separate in the read report. Current heads and checkpoint status are derived from persisted versions and decisions. Artifact payloads are copied into `artifacts/` under generated relative paths. A stopped or rolled-back registration may leave a file that appears only in `unregistered_files`.
+
 | Record | Required fields and invariants |
 |---|---|
 | Project | `schema_version`, `project_id`, integer `revision`, `created_at`, `updated_at`, current configuration snapshot reference. Mode and targets come from that snapshot. |

@@ -4,10 +4,12 @@ import argparse
 import json
 from pathlib import Path, PurePosixPath
 import re
+import sqlite3
 import sys
 from urllib.parse import unquote, urlsplit
 
 from configuration import ConfigurationError, editorial_advisory, load_json, resolve, resolve_platform
+from project_state import Project
 
 
 BUNDLE = Path(__file__).resolve().parents[1]
@@ -53,6 +55,9 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     skill = commands.add_parser("skill", help="check SKILL.md and its bundle-relative links")
     skill.add_argument("bundle", type=Path, nargs="?", default=BUNDLE)
+    project = commands.add_parser("project", help="check SQLite and registered artifact integrity")
+    project.add_argument("--workspace", type=Path, required=True)
+    project.add_argument("--project", required=True)
     profile = commands.add_parser("profile", help="validate a channel profile with its preset and defaults")
     profile.add_argument("channel", type=Path)
     resolved = commands.add_parser("resolve", help="print a validated resolved configuration as JSON")
@@ -70,6 +75,10 @@ def main(argv=None):
             validate_skill(args.bundle)
             print("Bundle valid")
             return 0
+        if args.command == "project":
+            report = Project(args.workspace, args.project).status(validate=True)
+            print(json.dumps(report, indent=2, allow_nan=False))
+            return int(bool(report["integrity_failures"] or report["missing_dependencies"]))
         result = resolve(
             preset_id=args.preset,
             preset=load_json(args.preset_file) if args.preset_file else None,
@@ -92,7 +101,7 @@ def main(argv=None):
             print(json.dumps(result, indent=2, allow_nan=False))
         else:
             print("Channel profile valid")
-    except (OSError, ValueError, RuntimeError) as error:
+    except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
         print(f"ShortForge: {error}", file=sys.stderr)
         return 1
     return 0

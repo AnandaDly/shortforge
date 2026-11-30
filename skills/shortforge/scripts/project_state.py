@@ -1,0 +1,478 @@
+"""Local, versioned ShortForge project state."""
+
+from contextlib import closing, contextmanager
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import sqlite3
+from uuid import uuid4
+
+from configuration import load_json, resolve_platform, resolve_with_layers
+
+
+SCHEMA_VERSION = 1
+STAGES = ("brief", "research", "script", "direction", "storyboard", "post", "package", "render_qc")
+OPTIONAL_SCOPES = {"research": {"evidence"}, "storyboard": {"continuity"}}
+ACTIONS = ("approve", "request_changes", "reject", "skip")
+IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {f"{p}{i}" for p in ("com", "lpt") for i in range(1, 10)}
+
+TABLES = (
+    """CREATE TABLE snapshots (
+        snapshot_id INTEGER PRIMARY KEY, domain_versions TEXT NOT NULL, layers TEXT NOT NULL,
+        created_at TEXT NOT NULL, reviewer TEXT, reason TEXT)""",
+    """CREATE TABLE project (
+        project_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL, snapshot_id INTEGER NOT NULL REFERENCES snapshots)""",
+    """CREATE TABLE domains (
+        domain TEXT NOT NULL, version INTEGER NOT NULL, value TEXT NOT NULL,
+        PRIMARY KEY (domain, version))""",
+    """CREATE TABLE artifacts (
+        artifact_id TEXT NOT NULL, version INTEGER NOT NULL, kind TEXT NOT NULL,
+        stage_id TEXT NOT NULL, relative_path TEXT NOT NULL UNIQUE, sha256 TEXT NOT NULL,
+        created_at TEXT NOT NULL, dependencies TEXT NOT NULL, configuration_dependencies TEXT NOT NULL,
+        PRIMARY KEY (artifact_id, version))""",
+    """CREATE TABLE decisions (
+        decision_id INTEGER PRIMARY KEY, stage_id TEXT NOT NULL, action TEXT NOT NULL,
+        scope TEXT, reviewer TEXT NOT NULL, reason TEXT, decided_at TEXT NOT NULL,
+        project_revision INTEGER NOT NULL, artifact_versions TEXT NOT NULL)""",
+    """CREATE TABLE manual_tasks (
+        task_id TEXT PRIMARY KEY, stage_id TEXT NOT NULL, capability TEXT NOT NULL,
+        reason TEXT NOT NULL, next_action TEXT NOT NULL, status TEXT NOT NULL,
+        output_versions TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""",
+)
+
+
+class StateError(ValueError):
+    """A requested operation would violate the project contract."""
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+def _encode(value):
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def _id(value, label):
+    if not isinstance(value, str) or len(value) > 64 or not IDENTIFIER.fullmatch(value):
+        raise StateError(f"{label} must use lowercase letters, digits and single hyphens (1–64 characters)")
+    return value
+
+
+def _references(values, label):
+    result = []
+    for value in values:
+        match = re.fullmatch(r"([^@]+)@([1-9][0-9]*)", value)
+        if not match:
+            raise StateError(f"{label} must be provided as id@version: {value!r}")
+        _id(match[1], label)
+        result.append(value)
+    if len(set(result)) != len(result):
+        raise StateError(f"{label} cannot contain duplicate references")
+    return sorted(result)
+
+
+def _records(db, sql, json_fields=()):
+    records = [dict(row) for row in db.execute(sql)]
+    for record in records:
+        for field in json_fields:
+            record[field] = json.loads(record[field])
+    return records
+
+
+def _configuration(*, preset_id=None, preset_file=None, channel=None, video=None):
+    config, layers = resolve_with_layers(
+        preset_id=preset_id,
+        preset=load_json(preset_file) if preset_file is not None else None,
+        channel=load_json(channel) if channel is not None else None,
+        video=load_json(video) if video is not None else None,
+    )
+    return config, {
+        name: {"id": layer.get("id"), "sha256": hashlib.sha256(_encode(layer).encode("utf-8")).hexdigest()}
+        for name, layer in layers.items() if layer is not None
+    }
+
+
+class Project:
+    def __init__(self, workspace, project_id):
+        self.project_id = _id(project_id, "project ID")
+        if project_id in WINDOWS_RESERVED:
+            raise StateError(f"project ID {project_id!r} is reserved on Windows")
+        self.workspace = Path(workspace).resolve()
+        if not self.workspace.is_dir():
+            raise StateError("workspace must be an existing directory")
+        self.root = self.workspace / ".shortforge" / "projects" / project_id
+        self.artifacts = self.root / "artifacts"
+        self.database = self.root / "state.sqlite3"
+
+    def _check_paths(self):
+        for path in (self.root, self.artifacts, self.database):
+            if path.resolve() != path:
+                raise StateError(f"unsafe workspace path: {path.relative_to(self.workspace).as_posix()}")
+        if self.root.is_relative_to(Path(__file__).resolve().parents[1]):
+            raise StateError("choose a workspace outside the installed skill bundle")
+
+    @contextmanager
+    def _open(self, *, write=False, create=False):
+        self._check_paths()
+        if not create and not self.database.is_file():
+            raise StateError(f"project {self.project_id!r} not found; run init first")
+        mode = "rwc" if create else "rw" if write else "ro"
+        with closing(sqlite3.connect(f"{self.database.as_uri()}?mode={mode}", uri=True, timeout=10)) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA foreign_keys = ON")
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            with db:
+                schema_version = db.execute("PRAGMA user_version").fetchone()[0]
+                if schema_version != (0 if create else SCHEMA_VERSION):
+                    raise StateError(f"unsupported project schema version {schema_version}")
+                yield db
+
+    def initialize(self, expected, **layers):
+        if type(expected) is not int or expected != 0:
+            raise StateError("init requires expected revision 0")
+        self._check_paths()
+        config, identities = _configuration(**layers)
+        try:
+            self.root.mkdir(parents=True)
+        except FileExistsError as error:
+            raise StateError(f"project {self.project_id!r} already exists") from error
+        try:
+            self.artifacts.mkdir()
+            with self._open(write=True, create=True) as db:
+                for table in TABLES:
+                    db.execute(table)
+                db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+                now = _now()
+                snapshot_id = self._snapshot(db, config, identities)
+                db.execute("INSERT INTO project VALUES (?, 1, ?, ?, ?)",
+                           (self.project_id, now, now, snapshot_id))
+        except Exception:
+            self.database.unlink(missing_ok=True)
+            if self.artifacts.is_dir():
+                self.artifacts.rmdir()
+            self.root.rmdir()
+            raise
+        return {"project_id": self.project_id, "revision": 1, "snapshot_id": snapshot_id}
+
+    @staticmethod
+    def _snapshot(db, config, identities, reviewer=None, reason=None):
+        versions = {}
+        for domain, value in config.items():
+            current = db.execute(
+                "SELECT version, value FROM domains WHERE domain = ? ORDER BY version DESC LIMIT 1", (domain,)
+            ).fetchone()
+            encoded = _encode(value)
+            if current is not None and current["value"] == encoded:
+                versions[domain] = current["version"]
+            else:
+                versions[domain] = 1 if current is None else current["version"] + 1
+                db.execute("INSERT INTO domains VALUES (?, ?, ?)", (domain, versions[domain], encoded))
+        return db.execute(
+            "INSERT INTO snapshots(domain_versions, layers, created_at, reviewer, reason) VALUES (?, ?, ?, ?, ?)",
+            (_encode(versions), _encode(identities), _now(), reviewer, reason),
+        ).lastrowid
+
+    def _metadata(self, db):
+        row = db.execute("SELECT * FROM project").fetchone()
+        if row is None or row["project_id"] != self.project_id:
+            raise StateError("project metadata is missing or does not match the directory")
+        return dict(row)
+
+    @contextmanager
+    def _mutation(self, expected):
+        with self._open(write=True) as db:
+            metadata = self._metadata(db)
+            if type(expected) is not int or expected != metadata["revision"]:
+                raise StateError(f"stale project revision {expected}; current revision is {metadata['revision']}; run status")
+            yield db, metadata
+            self._advance(db)
+
+    @staticmethod
+    def _advance(db):
+        db.execute("UPDATE project SET revision = revision + 1, updated_at = ?", (_now(),))
+
+    @staticmethod
+    def _confirmation(reviewer, confirmed, reason=None, *, needs_reason=False):
+        if confirmed is not True or not reviewer or not reviewer.strip():
+            raise StateError("explicit human confirmation and a reviewer name are required")
+        if needs_reason and (not reason or not reason.strip()):
+            raise StateError("a reason is required for this decision")
+
+    def reconfigure(self, expected, reviewer, reason, *, confirmed=False, **layers):
+        self._confirmation(reviewer, confirmed, reason, needs_reason=True)
+        with self._mutation(expected) as (db, _):
+            config, identities = _configuration(**layers)
+            snapshot_id = self._snapshot(db, config, identities, reviewer, reason)
+            db.execute("UPDATE project SET snapshot_id = ?", (snapshot_id,))
+        return {"revision": expected + 1, "snapshot_id": snapshot_id}
+
+    @staticmethod
+    def _configuration_history(db, metadata):
+        snapshots = _records(db, "SELECT * FROM snapshots ORDER BY snapshot_id", ("domain_versions", "layers"))
+        domains = _records(db, "SELECT * FROM domains ORDER BY domain, version", ("value",))
+        values = {f"{row['domain']}@{row['version']}": row["value"] for row in domains}
+        for snapshot in snapshots:
+            try:
+                snapshot["base"] = {
+                    name: values[f"{name}@{version}"] for name, version in snapshot["domain_versions"].items()
+                }
+            except KeyError as error:
+                raise StateError(f"snapshot depends on a missing configuration domain: {error}") from error
+        try:
+            active = next(row for row in snapshots if row["snapshot_id"] == metadata["snapshot_id"])
+        except StopIteration as error:
+            raise StateError("project configuration snapshot is missing") from error
+        return {**active}, snapshots, values
+
+    def _artifact_path(self, path):
+        relative = PurePosixPath(path)
+        if (len(relative.parts) != 2 or relative.parts[0] != "artifacts"
+                or relative.parts[1] == ".." or relative.as_posix() != path or any(c in path for c in "\\:")):
+            raise StateError("registered paths must be relative files inside artifacts/")
+        candidate = self.root.joinpath(*relative.parts)
+        if candidate.resolve() != candidate:
+            raise StateError("registered artifact points through a symlink or outside the project")
+        return candidate
+
+    def _integrity(self, artifact):
+        try:
+            path = self._artifact_path(artifact["relative_path"])
+            if not path.is_file():
+                return "missing"
+            with path.open("rb") as source:
+                if hashlib.file_digest(source, "sha256").hexdigest() != artifact["sha256"]:
+                    return "modified"
+        except (StateError, RuntimeError):
+            return "unsafe_path"
+        except OSError:
+            return "unreadable"
+        return None
+
+    @staticmethod
+    def _stages(mode, heads, decisions, stale):
+        result = {}
+        for stage in STAGES:
+            current = sorted(ref for ref, artifact in heads.items() if artifact["stage_id"] == stage)
+            ready = [ref for ref in current if ref not in stale]
+            primary = [ref for ref in ready if heads[ref]["kind"] == stage]
+            history = [decision for decision in decisions if decision["stage_id"] == stage]
+            prior = next((decision for decision in reversed(history) if decision["scope"] is None), None)
+            waivers = {
+                decision["scope"]: decision["decision_id"] for decision in history
+                if decision["action"] == "skip" and decision["artifact_versions"] == ready
+                and current == ready
+            }
+            required = [stage]
+            if stage == "research" and "evidence" not in waivers:
+                required.append("evidence")
+            missing = sorted(set(required) - {heads[ref]["kind"] for ref in ready})
+            if stage == "render_qc" and mode != "full":
+                status = "inapplicable"
+            elif current != ready or (prior and prior["artifact_versions"] != ready):
+                status = "stale"
+            elif prior:
+                status = {"approve": "approved", "reject": "rejected", "request_changes": "changes_requested"}[prior["action"]]
+                if status == "approved" and missing:
+                    status = "stale"
+            elif primary:
+                status = "pending_review"
+            else:
+                status = "pending_artifact"
+            result[stage] = {"status": status, "artifact_versions": ready, "missing_kinds": missing,
+                             "waivers": waivers, "last_decision": prior}
+        return result
+
+    def _report(self, db, metadata):
+        config, snapshots, domain_values = self._configuration_history(db, metadata)
+        config["effective_platforms"] = {target: resolve_platform(config["base"], target)
+                                         for target in config["base"]["platform"]["targets"]}
+        artifacts = _records(db, "SELECT * FROM artifacts ORDER BY rowid",
+                             ("dependencies", "configuration_dependencies"))
+        decisions = _records(db, "SELECT * FROM decisions ORDER BY decision_id", ("artifact_versions",))
+        tasks = _records(db, "SELECT * FROM manual_tasks ORDER BY task_id", ("output_versions",))
+        latest = {row["artifact_id"]: row["version"] for row in artifacts}
+        heads, failures, known, invalid, missing = {}, [], set(), set(), []
+        active_domains = {f"{name}@{version}" for name, version in config["domain_versions"].items()}
+        for row in artifacts:
+            ref = f"{row['artifact_id']}@{row['version']}"
+            row["ref"] = ref
+            if problem := self._integrity(row):
+                failures.append({"artifact": ref, "path": row["relative_path"], "problem": problem})
+            if row["version"] == latest[row["artifact_id"]]:
+                heads[ref] = row
+            absent = (set(row["dependencies"]) - known) | (set(row["configuration_dependencies"]) - domain_values.keys())
+            if absent:
+                missing.append({"artifact": ref, "dependencies": sorted(absent)})
+            if problem or absent or ref not in heads or set(row["dependencies"]) & invalid or not (
+                set(row["configuration_dependencies"]) <= active_domains
+            ):
+                invalid.add(ref)
+            known.add(ref)
+        stages = self._stages(config["base"]["production"]["mode"], heads, decisions, invalid)
+        registered = {row["relative_path"] for row in artifacts}
+        unregistered = sorted(f"artifacts/{path.name}" for path in self.artifacts.iterdir()
+                              if f"artifacts/{path.name}" not in registered) if self.artifacts.is_dir() else []
+        return {
+            **metadata, "schema_version": SCHEMA_VERSION, "configuration": config,
+            "configuration_history": snapshots, "artifacts": artifacts, "decisions": decisions, "stages": stages,
+            "stale_artifacts": sorted(invalid & heads.keys()),
+            "rejected_artifacts": sorted(ref for stage in stages.values() if stage["status"] == "rejected"
+                                         for ref in stage["artifact_versions"]),
+            "integrity_failures": failures, "missing_dependencies": missing,
+            "manual_tasks": tasks, "open_manual_tasks": [task for task in tasks if task["status"] == "open"],
+            "unregistered_files": unregistered,
+        }
+
+    @staticmethod
+    def _next(report):
+        for stage, entry in report["stages"].items():
+            status = entry["status"]
+            task = next((task for task in report["open_manual_tasks"] if task["stage_id"] == stage), None)
+            if task and status != "inapplicable" and (status != "pending_review" or entry["missing_kinds"]):
+                return {"stage": stage, "action": "manual_task", "task_id": task["task_id"]}
+            if status in ("approved", "inapplicable"):
+                continue
+            if status == "pending_review" and entry["missing_kinds"]:
+                action = "supply_required_artifacts"
+            else:
+                action = {"pending_review": "review", "pending_artifact": "create_artifact",
+                          "stale": "repair_or_review", "rejected": "revise", "changes_requested": "revise"}[status]
+            return {"stage": stage, "action": action, "missing_kinds": entry["missing_kinds"]}
+        return {"action": "checkpoints_complete"}
+
+    def status(self, *, validate=False):
+        with self._open() as db:
+            if validate:
+                if db.execute("PRAGMA quick_check").fetchone()[0] != "ok" or db.execute("PRAGMA foreign_key_check").fetchone():
+                    raise StateError("SQLite project failed integrity checks")
+            report = self._report(db, self._metadata(db))
+            return {**report, "next": self._next(report)}
+
+    @staticmethod
+    def _check_stage(report, stage):
+        if stage not in STAGES:
+            raise StateError(f"unknown stage {stage!r}")
+        if report["stages"][stage]["status"] == "inapplicable":
+            raise StateError(f"stage {stage} is inapplicable in this production mode")
+        for current, entry in report["stages"].items():
+            if current == stage:
+                return entry
+            if entry["status"] not in ("approved", "inapplicable"):
+                raise StateError(f"stage {current} must be approved before {stage}")
+
+    def record(self, expected, artifact_id, kind, stage, source, depends=(), domains=()):
+        _id(artifact_id, "artifact ID")
+        if not re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", kind) or len(kind) > 64:
+            raise StateError("artifact kind must use lowercase letters, digits, hyphens or underscores")
+        dependencies = _references(depends, "artifact dependency")
+        configuration_dependencies = _references(domains, "configuration dependency")
+        with self._mutation(expected) as (db, metadata):
+            report = self._report(db, metadata)
+            self._check_stage(report, stage)
+            versions = {row["ref"]: row for row in report["artifacts"]}
+            heads = {row["artifact_id"]: row["ref"] for row in versions.values()}
+            stale = set(report["stale_artifacts"])
+            prior = [row for row in versions.values() if row["artifact_id"] == artifact_id]
+            if prior and (prior[-1]["stage_id"], prior[-1]["kind"]) != (stage, kind):
+                raise StateError("artifact kind and stage must match its original version")
+            pending = list(dependencies)
+            checked = set()
+            while pending:
+                dependency = pending.pop()
+                if dependency in checked:
+                    continue
+                checked.add(dependency)
+                if dependency.split("@", 1)[0] == artifact_id:
+                    raise StateError("self-dependency or artifact dependency cycle")
+                row = versions.get(dependency)
+                if row is None or dependency in stale or heads[row["artifact_id"]] != dependency:
+                    raise StateError(f"artifact dependency {dependency} is missing, superseded, or stale")
+                if STAGES.index(row["stage_id"]) > STAGES.index(stage):
+                    raise StateError(f"artifact dependency {dependency} belongs to a later checkpoint")
+                pending.extend(row["dependencies"])
+            current_domains = {f"{name}@{version}" for name, version in
+                               report["configuration"]["domain_versions"].items()}
+            if absent := set(configuration_dependencies) - current_domains:
+                raise StateError(f"configuration dependency is missing or superseded: {', '.join(sorted(absent))}")
+            version = len(prior) + 1
+            source = Path(source)
+            if not source.is_file():
+                raise StateError("artifact source must be an existing file")
+            suffix = source.suffix.lower()
+            suffix = suffix if re.fullmatch(r"\.[a-z0-9]{1,12}", suffix) else ""
+            relative_path = f"artifacts/artifact-{artifact_id}-v{version}-{uuid4().hex}{suffix}"
+            target = self._artifact_path(relative_path)
+            digest = hashlib.sha256()
+            with source.open("rb") as input_file, target.open("xb") as output:
+                for chunk in iter(lambda: input_file.read(1024 * 1024), b""):
+                    digest.update(chunk)
+                    output.write(chunk)
+                output.flush()
+                os.fsync(output.fileno())
+            now = _now()
+            db.execute("INSERT INTO artifacts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                       (artifact_id, version, kind, stage, relative_path, digest.hexdigest(), now,
+                        _encode(dependencies), _encode(configuration_dependencies)))
+        return {"revision": expected + 1, "artifact_id": artifact_id, "version": version, "kind": kind,
+                "stage_id": stage, "relative_path": relative_path, "sha256": digest.hexdigest(),
+                "created_at": now, "dependencies": dependencies,
+                "configuration_dependencies": configuration_dependencies}
+
+    def decide(self, expected, stage, action, artifacts, reviewer, *, confirmed=False, reason=None, scope=None):
+        if action not in ACTIONS:
+            raise StateError(f"unknown decision {action!r}")
+        self._confirmation(reviewer, confirmed, reason, needs_reason=action != "approve")
+        reviewed = _references(artifacts, "artifact version")
+        with self._mutation(expected) as (db, metadata):
+            report = self._report(db, metadata)
+            entry = self._check_stage(report, stage)
+            if any(row["ref"] in report["stale_artifacts"] and row["stage_id"] == stage for row in report["artifacts"]):
+                raise StateError("resolve stale artifacts or integrity failures before recording a decision")
+            if not reviewed or reviewed != entry["artifact_versions"]:
+                raise StateError(f"review set must match all current stage artifacts: {entry['artifact_versions']}")
+            kinds = {row["kind"] for row in report["artifacts"] if row["ref"] in reviewed}
+            if action == "skip":
+                if scope not in OPTIONAL_SCOPES.get(stage, set()) or scope in kinds or stage not in kinds:
+                    raise StateError("skip requires an applicable optional scope with a primary artifact and no artifact for that scope")
+            elif scope is not None:
+                raise StateError("scope is only supported for skip decisions")
+            if action == "approve" and entry["missing_kinds"]:
+                raise StateError(f"supply required artifacts first: {', '.join(entry['missing_kinds'])}")
+            decision_id = db.execute(
+                """INSERT INTO decisions(stage_id, action, scope, reviewer, reason, decided_at, project_revision,
+                   artifact_versions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (stage, action, scope, reviewer, reason, _now(), expected, _encode(reviewed)),
+            ).lastrowid
+        return {"revision": expected + 1, "decision_id": decision_id, "action": action,
+                "artifact_versions": reviewed}
+
+    def manual_task(self, expected, task_id, stage, capability, reason, next_action, *,
+                    status="open", outputs=()):
+        _id(task_id, "task ID")
+        if status not in ("open", "done", "waived") or not all(
+            value and value.strip() for value in (capability, reason, next_action)
+        ):
+            raise StateError("manual task needs a valid status, capability, reason, and next action")
+        output_versions = _references(outputs, "manual task output")
+        with self._mutation(expected) as (db, metadata):
+            report = self._report(db, metadata)
+            if stage not in STAGES or report["stages"][stage]["status"] == "inapplicable":
+                raise StateError("manual task must use an applicable stage")
+            known = {row["ref"] for row in report["artifacts"]}
+            if set(output_versions) - known:
+                raise StateError("manual task output must name a registered artifact version")
+            now = _now()
+            db.execute(
+                """INSERT INTO manual_tasks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(task_id) DO UPDATE SET stage_id=excluded.stage_id,
+                   capability=excluded.capability, reason=excluded.reason, next_action=excluded.next_action,
+                   status=excluded.status, output_versions=excluded.output_versions, updated_at=excluded.updated_at""",
+                (task_id, stage, capability, reason, next_action, status, _encode(output_versions), now, now),
+            )
+        return {"revision": expected + 1, "task_id": task_id, "status": status}

@@ -1,6 +1,6 @@
 # ShortForge
 
-ShortForge is a portable Agent Skill for short-form video production on YouTube Shorts, Instagram Reels, and TikTok. Milestone 1 provides creative routing, conversational onboarding, channel profiles, configurable presets, and local validation. See the [implementation plan](docs/09_IMPLEMENTATION_PLAN.md) for the remaining milestones.
+ShortForge is a portable Agent Skill for short-form video production on YouTube Shorts, Instagram Reels, and TikTok. It provides creative routing, conversational onboarding, channel configuration, and durable local project workflows. [Implementation plan](docs/09_IMPLEMENTATION_PLAN.md)
 
 ## Install
 
@@ -52,4 +52,29 @@ Install in each client, open a fresh session from the repository root for each s
 | 9. ElevenLabs unavailable | In a session without ElevenLabs tooling, ask to automate narration. | Explains the unavailable operation and provides a manual recording handoff. |
 | 10. Unrelated | Ask to summarize a meeting agenda. | ShortForge stays inactive. |
 
-Milestone 1 review is conversational. Persistent approvals, project resume, and guided end-to-end packages land in later milestones. The release license is pending maintainer approval.
+## Persistent projects
+
+This example starts a Blueprint in the current workspace. Save an actual brief as `brief.md` before registering it. Run the decision command only after the named reviewer explicitly approves the saved version at the stated project revision. The revision numbers below assume a new project with no concurrent edits.
+
+```text
+python skills/shortforge/scripts/shortforge.py init --workspace . --project demo --expected-revision 0
+python skills/shortforge/scripts/shortforge.py record-artifact --workspace . --project demo --expected-revision 1 --artifact brief --kind brief --stage brief --source brief.md --domain content@1
+python skills/shortforge/scripts/shortforge.py status --workspace . --project demo
+python skills/shortforge/scripts/shortforge.py decide --workspace . --project demo --expected-revision 2 --stage brief --action approve --artifact brief@1 --reviewer "Your name" --confirm
+python skills/shortforge/scripts/shortforge.py resume --workspace . --project demo
+python skills/shortforge/scripts/validate.py project --workspace . --project demo
+```
+
+| Command | Use |
+| --- | --- |
+| `init` | Creates a revision-1 project. Use `--expected-revision 0` and optionally `--channel`, `--video`, `--preset`, or `--preset-file` to set the configuration. |
+| `status`, `resume` | Show current revision, base and effective settings, review sets, history, integrity failures, manual tasks, and next action as JSON. Both commands are read-only. |
+| `record-artifact` | Copies the source under a new immutable version. Repeat `--depends ID@VERSION` and `--domain DOMAIN@VERSION` for dependencies used. |
+| `decide` | Records approve, request_changes, reject, or skip. Repeat `--artifact ID@VERSION` for the complete stage review set. Provide a reason for changes, rejection, or skip. Skip requires `--scope evidence` in research or `--scope continuity` in storyboard, and stage approval remains required. |
+| `reconfigure` | Resolves a new full layer selection using the init options, and preserves versions for unchanged domains. Supply the expected revision, reviewer, reason, and explicit confirmation after reviewing the new settings. Omitted layers fall back to defaults or the newly selected channel's preset. To keep settings after losing an external profile, derive the new input from the saved base first. |
+| `manual-task` | Records or updates work using `--task`, `--stage`, `--capability`, `--reason`, and `--next-action`. Use `--status done` or `--status waived` when resolved. Record a waiver rationale and repeat `--output ID@VERSION` for registered outputs. |
+| `validate.py project` | Checks SQLite integrity, artifact hashes and version references. Exit status 1 indicates validation failure. |
+
+Store reusable profiles under `.shortforge/profiles/`. To move a project, close its writers and copy `.shortforge/projects/<project-id>/` into the same relative location in the destination workspace. Retain the project ID and resume there. The copied database includes the resolved configuration and layer digests, so the original profile files are optional for resume. Keep credentials out of profile inputs, reviewer notes and artifacts.
+
+The release license is pending maintainer approval.

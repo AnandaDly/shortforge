@@ -35,6 +35,14 @@ Registration records explicit dependencies on exact upstream versions. A new ver
 
 Resume finds the earliest actionable pending checkpoint in workflow order, using the recorded dependency and integrity status. Report rejected or stale artifacts, missing media, unresolved rights or sources, and any open manual action. Use explicit reviewer approval after structural checks to advance a gate. [State contracts](06_DATA_SCHEMAS.md)
 
+## Milestone 2 checkpoint contract
+
+Every applicable checkpoint needs an artifact with a kind matching the stage ID. Research also needs an `evidence` artifact or a human waiver for that scope. Storyboard continuity can be explicitly waived. A waiver requires a reason, the current stage review set, and an absent optional deliverable. Existing versions must be resolved before re-review. The waiver does not satisfy the stage approval. The complete set of current artifact heads must be reviewed, and stale heads must be replaced before a decision. The CLI checks the named reviewer and explicit confirmation flag. The caller is responsible for obtaining that decision from the person.
+
+Initial drafting and decisions follow checkpoint order. Artifacts can depend on any eligible head in the same or an earlier checkpoint via exact references, and revision impact follows only those references and configuration domain versions. The latest review of a still-current set determines approved, rejected, or changes requested. A changed set, damaged head or invalid dependency makes the review stale. Missing primary artifacts are pending creation, and current primary artifacts are pending review until a decision. Historical decisions remain visible. The Full Production preview is the only mode with an applicable `render_qc` gate.
+
+Resume offers the earliest incomplete checkpoint or applicable manual task and lists integrity or dependency errors separately. The stage contract checks version and artifact presence. Evidence, editorial quality, rights, and media readiness still require human review and later milestone checks.
+
 ## Delivery rules
 
 For each of YouTube Shorts, Instagram Reels and TikTok selected by the user, include title or platform copy, description or post caption, caption guidance and approved timed captions when available, cover guidance, credits, export settings, and an upload checklist. Mark provisional timings as estimates and changing platform guidance as verified with source and date or pending verification. Platform validation checks package completeness and timing structure. Actual playback, caption sync, mix, and rights require human QC for a supplied render. Obtain separate authorization for any future publication operation.

@@ -252,6 +252,12 @@ def _built_in_preset(preset_id):
 
 def resolve(*, preset_id=None, preset=None, channel=None, video=None):
     """Return a complete configuration from defaults, preset, channel, and video."""
+    result, _ = resolve_with_layers(preset_id=preset_id, preset=preset, channel=channel, video=video)
+    return result
+
+
+def resolve_with_layers(*, preset_id=None, preset=None, channel=None, video=None):
+    """Return the resolved configuration and the exact source records used."""
     if preset_id is not None and preset is not None:
         raise ConfigurationError("select either a built-in preset ID or a preset file")
     if channel is not None:
@@ -276,4 +282,4 @@ def resolve(*, preset_id=None, preset=None, channel=None, video=None):
     for target in result["platform"]["targets"]:
         if target in result["platform"].get("overrides", {}):
             _apply_platform(result, target)
-    return result
+    return result, {"defaults": defaults, "preset": preset, "channel": channel, "video": video}
