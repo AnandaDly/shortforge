@@ -60,4 +60,4 @@ For each scenario, run two fresh sessions on the same client and model. Give bot
 
 Use rubric revisions before recording a human approval. In a second session, resume a guided draft and revise only voice direction. Confirm that the storyboard stays current unless it explicitly depended on that voice output. For the plain comparison provide the same saved brief, script, storyboard and prior voice copy. Compare continuity and revised scope. Live paired evaluations are pending until both sessions can run.
 
-The Milestone 3 suite exercises offline creative structures, guided approvals, and targeted revisions. Live agent and cross-platform evaluations, full production scenarios, and manual media QC require separate runs. Record actual runs in each milestone handoff.
+The suite exercises offline creative structures, guided approvals, complete Blueprint exports, Assisted asset intake and integrity, targeted revisions, and manifest checks. Supplied-render tests cover evidence requirements and pending review. Live agent and cross-platform evaluations and actual playback review require separate runs. Record actual runs in each milestone handoff.

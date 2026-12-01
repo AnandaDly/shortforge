@@ -1,0 +1,208 @@
+{
+  "kind": "package",
+  "schema_version": 1,
+  "targets": {
+    "youtube-shorts": {
+      "timeline_id": "base",
+      "title": "Give your ideas a landing pad",
+      "description": "A lost sticky note becomes an illustration of a single capture inbox.",
+      "cta": "Pick one place to catch the next note.",
+      "cover": "An apricot note hangs above a clear empty tray.",
+      "caption_guidance": "Use the handoff subtitle tracks as estimated draft cues. Check timing and placement against the actual voice and target UI.",
+      "hashtags": [
+        "#CreatorWorkflow"
+      ],
+      "rights_note": "Use original material or clear usage rights and update credits before uploading.",
+      "credits": [
+        {
+          "asset_id": "visual-base-shot-1",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        },
+        {
+          "asset_id": "visual-base-shot-2",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        },
+        {
+          "asset_id": "visual-base-shot-3",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        },
+        {
+          "asset_id": "voice-base",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        },
+        {
+          "asset_id": "texture-base",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        }
+      ],
+      "export_settings": {
+        "aspect_ratio": "9:16",
+        "resolution": {
+          "width": 1080,
+          "height": 1920
+        },
+        "frame_rate": 30,
+        "target_duration_ms": 30000
+      },
+      "upload_checklist": [
+        "Complete rights and playback review in a private draft.",
+        "Check the crop, cover and caption placement in the intended account."
+      ],
+      "guidance": {
+        "status": "verified",
+        "verified_at": "2026-12-01",
+        "sources": [
+          "https://support.google.com/youtube/answer/12779649?hl=en-Gb"
+        ],
+        "note": "YouTube Help documents uploading square or vertical Shorts through Studio. Confirm the account's current upload, caption and rights options before posting."
+      },
+      "manual_steps": [
+        "Produce the planned assets and timeline in your editor.",
+        "Verify caption timing against the final approved audio."
+      ]
+    },
+    "tiktok": {
+      "timeline_id": "tiktok",
+      "title": "Where did the note go?",
+      "description": "A lost sticky note becomes an illustration of a single capture inbox.",
+      "cta": "Pick one place to catch the next note.",
+      "cover": "An apricot note hangs above a clear empty tray.",
+      "caption_guidance": "Use the handoff subtitle tracks as estimated draft cues. Check timing and placement against the actual voice and target UI.",
+      "hashtags": [
+        "#CreatorWorkflow"
+      ],
+      "rights_note": "Use original material or clear usage rights and update credits before uploading.",
+      "credits": [
+        {
+          "asset_id": "visual-tiktok-shot-1",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        },
+        {
+          "asset_id": "visual-tiktok-shot-2",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        },
+        {
+          "asset_id": "visual-tiktok-shot-3",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        },
+        {
+          "asset_id": "voice-tiktok",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        },
+        {
+          "asset_id": "texture-tiktok",
+          "rights": "unknown",
+          "text": "Planned original source. Add actual creator or license credit before use."
+        }
+      ],
+      "export_settings": {
+        "aspect_ratio": "9:16",
+        "resolution": {
+          "width": 1080,
+          "height": 1920
+        },
+        "frame_rate": 30,
+        "target_duration_ms": 12000
+      },
+      "upload_checklist": [
+        "Complete rights and playback review in a private draft.",
+        "Check the crop, cover and caption placement in the intended account."
+      ],
+      "guidance": {
+        "status": "pending",
+        "note": "TikTok Help appeared in search, but the official article redirected to an inaccessible page. Verify upload details, cover controls and media specifications in the intended account."
+      },
+      "manual_steps": [
+        "Produce the planned assets and timeline in your editor.",
+        "Verify caption timing against the final approved audio."
+      ]
+    }
+  },
+  "qc": [
+    {
+      "id": "editorial",
+      "status": "pending",
+      "method": "human",
+      "note": "Review editorial before production or final upload."
+    },
+    {
+      "id": "script-storyboard",
+      "status": "pending",
+      "method": "structural",
+      "note": "Review script storyboard before production or final upload."
+    },
+    {
+      "id": "evidence",
+      "status": "pending",
+      "method": "human",
+      "note": "Review evidence before production or final upload."
+    },
+    {
+      "id": "continuity",
+      "status": "pending",
+      "method": "human",
+      "note": "Review continuity before production or final upload."
+    },
+    {
+      "id": "voice",
+      "status": "pending",
+      "method": "human",
+      "note": "Review voice before production or final upload."
+    },
+    {
+      "id": "assets",
+      "status": "pending",
+      "method": "structural",
+      "note": "Review assets before production or final upload."
+    },
+    {
+      "id": "rights",
+      "status": "pending",
+      "method": "human",
+      "note": "Review rights before production or final upload."
+    },
+    {
+      "id": "captions",
+      "status": "pending",
+      "method": "structural",
+      "note": "Review captions before production or final upload."
+    },
+    {
+      "id": "timeline",
+      "status": "pending",
+      "method": "structural",
+      "note": "Review timeline before production or final upload."
+    },
+    {
+      "id": "platform-settings",
+      "status": "pending",
+      "method": "structural",
+      "note": "Review platform settings before production or final upload."
+    },
+    {
+      "id": "publishing",
+      "status": "pending",
+      "method": "structural",
+      "note": "Review publishing before production or final upload."
+    },
+    {
+      "id": "playback",
+      "status": "not_applicable",
+      "method": "human",
+      "note": "Blueprint planning fixture. Actual playback is pending until a render is supplied."
+    }
+  ],
+  "limitations": [
+    "Blueprint planning fixture. Source requirements describe work still to be produced.",
+    "Caption timings are estimated from the approved script and need an audio alignment pass."
+  ]
+}

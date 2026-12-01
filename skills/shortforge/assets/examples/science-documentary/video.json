@@ -1,0 +1,10 @@
+{
+  "config": {
+    "platform": {
+      "targets": [
+        "youtube-shorts",
+        "instagram-reels"
+      ]
+    }
+  }
+}

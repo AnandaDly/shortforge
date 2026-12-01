@@ -6,8 +6,8 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from configuration import ConfigurationError
-from project_state import ACTIONS, STAGES, Project, StateError
+from project_state import ACTIONS, STAGES, Project
+from production_export import export_package
 
 
 def _layer_arguments(command):
@@ -37,13 +37,14 @@ def main(argv=None):
         "manual-task": "record or update manual work",
         "retire-artifact": "retire a current artifact version and keep its history",
         "migrate": "upgrade a schema 1 project to schema 2",
+        "export-package": "derive a portable handoff from an approved production package",
         "enable-creative": "adopt the structured creative approval contract on an existing project",
     }
     entries = {name: commands.add_parser(name, help=help, description=help) for name, help in help_text.items()}
     for name, command in entries.items():
         command.add_argument("--workspace", type=Path, required=True, help="existing workspace directory")
         command.add_argument("--project", required=True, help="project ID")
-        if name not in ("status", "resume"):
+        if name not in ("status", "resume", "export-package"):
             command.add_argument("--expected-revision", required=True, type=int, help="current revision (0 for init)")
     for name in ("init", "reconfigure"):
         _layer_arguments(entries[name])
@@ -69,6 +70,7 @@ def main(argv=None):
         _confirmation_arguments(entries[name])
     entries["patch-config"].add_argument("--patch", type=Path, required=True, help="video-shaped JSON patch")
     entries["retire-artifact"].add_argument("--artifact", required=True, metavar="ID@VERSION")
+    entries["export-package"].add_argument("--output", required=True, type=Path, help="fresh destination directory")
 
     entry = entries["manual-task"]
     entry.add_argument("--task", required=True, help="stable task ID")
@@ -88,6 +90,8 @@ def main(argv=None):
         project = Project(args.workspace, args.project)
         if args.command in ("status", "resume"):
             result = project.status()
+        elif args.command == "export-package":
+            result = export_package(project, args.output)
         elif args.command == "migrate":
             result = project.migrate(args.expected_revision)
         elif args.command == "enable-creative":
@@ -118,7 +122,7 @@ def main(argv=None):
                                          completion_note=args.completion_note, reviewer=args.reviewer,
                                          confirmed=args.confirm)
         print(json.dumps(result, indent=2, allow_nan=False))
-    except (ConfigurationError, StateError, OSError, sqlite3.Error, RuntimeError) as error:
+    except (ValueError, OSError, sqlite3.Error, RuntimeError, KeyError, TypeError) as error:
         print(f"ShortForge: {error}", file=sys.stderr)
         return 1
     return 0

@@ -1,0 +1,539 @@
+{
+  "kind": "post",
+  "schema_version": 1,
+  "targets": {
+    "youtube-shorts": "base",
+    "tiktok": "tiktok"
+  },
+  "assets": [
+    {
+      "id": "visual-base-shot-1",
+      "role": "visual",
+      "category": "vector-illustration",
+      "source": "Follow the original storyboard and clear any replacement source.",
+      "requirements": "Use original illustrations and retain editable layers.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Production asset still to be made or sourced.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-1"
+          ],
+          "segment_ids": [
+            "beat-1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visual-base-shot-2",
+      "role": "visual",
+      "category": "2d-animation",
+      "source": "Follow the original storyboard and clear any replacement source.",
+      "requirements": "Use original illustrations and retain editable layers.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Production asset still to be made or sourced.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-2"
+          ],
+          "segment_ids": [
+            "beat-2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visual-base-shot-3",
+      "role": "visual",
+      "category": "vector-illustration",
+      "source": "Follow the original storyboard and clear any replacement source.",
+      "requirements": "Use original illustrations and retain editable layers.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Production asset still to be made or sourced.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-3"
+          ],
+          "segment_ids": [
+            "beat-3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "voice-base",
+      "role": "lead voice",
+      "category": "narration",
+      "source": "Record original performer takes using the approved voice package.",
+      "requirements": "Read conversationally. Record one dry tray click or build it from original foley.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "No recording has been supplied.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-1",
+            "shot-2",
+            "shot-3"
+          ],
+          "segment_ids": [
+            "beat-1",
+            "beat-2",
+            "beat-3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "texture-base",
+      "role": "sound texture",
+      "category": "sfx",
+      "source": "Make an original dry tray click.",
+      "requirements": "Keep the support sound subtle and free of distracting noise.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Manual sound capture still needed.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-1"
+          ],
+          "segment_ids": [
+            "beat-1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visual-tiktok-shot-1",
+      "role": "visual",
+      "category": "vector-illustration",
+      "source": "Follow the original storyboard and clear any replacement source.",
+      "requirements": "Use original illustrations and retain editable layers.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Production asset still to be made or sourced.",
+      "uses": [
+        {
+          "target": "tiktok",
+          "scene_ids": [
+            "shot-1"
+          ],
+          "segment_ids": [
+            "beat-1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visual-tiktok-shot-2",
+      "role": "visual",
+      "category": "2d-animation",
+      "source": "Follow the original storyboard and clear any replacement source.",
+      "requirements": "Use original illustrations and retain editable layers.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Production asset still to be made or sourced.",
+      "uses": [
+        {
+          "target": "tiktok",
+          "scene_ids": [
+            "shot-2"
+          ],
+          "segment_ids": [
+            "beat-2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visual-tiktok-shot-3",
+      "role": "visual",
+      "category": "vector-illustration",
+      "source": "Follow the original storyboard and clear any replacement source.",
+      "requirements": "Use original illustrations and retain editable layers.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Production asset still to be made or sourced.",
+      "uses": [
+        {
+          "target": "tiktok",
+          "scene_ids": [
+            "shot-3"
+          ],
+          "segment_ids": [
+            "beat-3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "voice-tiktok",
+      "role": "lead voice",
+      "category": "narration",
+      "source": "Record original performer takes using the approved voice package.",
+      "requirements": "Read conversationally. Record one dry tray click or build it from original foley.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "No recording has been supplied.",
+      "uses": [
+        {
+          "target": "tiktok",
+          "scene_ids": [
+            "shot-1",
+            "shot-2",
+            "shot-3"
+          ],
+          "segment_ids": [
+            "beat-1",
+            "beat-2",
+            "beat-3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "texture-tiktok",
+      "role": "sound texture",
+      "category": "sfx",
+      "source": "Make an original dry tray click.",
+      "requirements": "Keep the support sound subtle and free of distracting noise.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Manual sound capture still needed.",
+      "uses": [
+        {
+          "target": "tiktok",
+          "scene_ids": [
+            "shot-1"
+          ],
+          "segment_ids": [
+            "beat-1"
+          ]
+        }
+      ]
+    }
+  ],
+  "capabilities": [],
+  "timelines": [
+    {
+      "id": "base",
+      "timing_basis": "estimated",
+      "duration_ms": 19500,
+      "pacing": "Use the 12-second variant for TikTok, with the closer opening and a quicker cut on the note.",
+      "grade": "Keep the paper off-white and carry the same apricot accent through each frame.",
+      "mix": "Keep the note-catching click below the voice and allow a short final hold.",
+      "continuity": "Lock the graphite line weight, desk baseline, and sticky-note palette.",
+      "edits": [
+        {
+          "scene_id": "shot-1",
+          "start_ms": 0,
+          "end_ms": 6500,
+          "asset_ids": [
+            "visual-base-shot-1"
+          ],
+          "purpose": "Show the problem without exposition",
+          "cut": "Hard cut on note edge",
+          "motion": "Front-on 2D. Quick rightward pan",
+          "overlay": "Leave the opening frame clear of persistent text.",
+          "effects": "Animate the same original note on separate vector layers."
+        },
+        {
+          "scene_id": "shot-2",
+          "start_ms": 6500,
+          "end_ms": 13000,
+          "asset_ids": [
+            "visual-base-shot-2"
+          ],
+          "purpose": "Make the metaphor visible",
+          "cut": "Match the note across a straight cut",
+          "motion": "Front-on 2D. Follow the falling note",
+          "overlay": "Keep captions clear of the key graphic or prop.",
+          "effects": "Animate the same original note on separate vector layers."
+        },
+        {
+          "scene_id": "shot-3",
+          "start_ms": 13000,
+          "end_ms": 19500,
+          "asset_ids": [
+            "visual-base-shot-3"
+          ],
+          "purpose": "Give the audience a concrete action",
+          "cut": "Hold cleanly on the tray",
+          "motion": "Front-on 2D. Locked",
+          "overlay": "Keep captions clear of the key graphic or prop.",
+          "effects": "Animate the same original note on separate vector layers."
+        }
+      ],
+      "audio": [
+        {
+          "id": "cue-beat-1",
+          "track": "narration",
+          "start_ms": 0,
+          "end_ms": 2300,
+          "asset_id": "voice-base",
+          "scene_ids": [],
+          "segment_ids": [
+            "beat-1"
+          ],
+          "purpose": "Show the familiar problem",
+          "source_requirement": "Use the matching original voice take.",
+          "mix": "Clear foreground level, with room for the intended pause."
+        },
+        {
+          "id": "cue-beat-2",
+          "track": "narration",
+          "start_ms": 6500,
+          "end_ms": 10000,
+          "asset_id": "voice-base",
+          "scene_ids": [],
+          "segment_ids": [
+            "beat-2"
+          ],
+          "purpose": "Introduce a metaphor as a suggestion",
+          "source_requirement": "Use the matching original voice take.",
+          "mix": "Clear foreground level, with room for the intended pause."
+        },
+        {
+          "id": "cue-beat-3",
+          "track": "narration",
+          "start_ms": 13000,
+          "end_ms": 14900,
+          "asset_id": "voice-base",
+          "scene_ids": [],
+          "segment_ids": [
+            "beat-3"
+          ],
+          "purpose": "Resolve the action in plain words",
+          "source_requirement": "Use the matching original voice take.",
+          "mix": "Clear foreground level, with room for the intended pause."
+        },
+        {
+          "id": "cue-texture",
+          "track": "sfx",
+          "start_ms": 600,
+          "end_ms": 1000,
+          "scene_ids": [
+            "shot-1"
+          ],
+          "segment_ids": [],
+          "asset_id": "texture-base",
+          "purpose": "Give the opening a subtle material or room cue.",
+          "source_requirement": "Make an original dry tray click.",
+          "mix": "Keep below the lead voice."
+        }
+      ],
+      "captions": {
+        "enabled": true,
+        "style": {
+          "max_lines": 2,
+          "style": "high-contrast readable captions"
+        },
+        "timing_basis": "estimated",
+        "omissions": [],
+        "cues": [
+          {
+            "id": "caption-beat-1",
+            "segment_id": "beat-1",
+            "speaker": "narrator",
+            "text": "Where did that idea go?",
+            "kind": "speech",
+            "start_ms": 0,
+            "end_ms": 2300
+          },
+          {
+            "id": "caption-beat-2",
+            "segment_id": "beat-2",
+            "speaker": "narrator",
+            "text": "Try giving every new note one landing pad.",
+            "kind": "speech",
+            "start_ms": 6500,
+            "end_ms": 10000
+          },
+          {
+            "id": "caption-beat-3",
+            "segment_id": "beat-3",
+            "speaker": "narrator",
+            "text": "Capture first. Sort later.",
+            "kind": "speech",
+            "start_ms": 13000,
+            "end_ms": 14900
+          }
+        ]
+      }
+    },
+    {
+      "id": "tiktok",
+      "timing_basis": "estimated",
+      "duration_ms": 12000,
+      "pacing": "Use the 12-second variant for TikTok, with the closer opening and a quicker cut on the note.",
+      "grade": "Keep the paper off-white and carry the same apricot accent through each frame.",
+      "mix": "Keep the note-catching click below the voice and allow a short final hold.",
+      "continuity": "Lock the graphite line weight, desk baseline, and sticky-note palette.",
+      "edits": [
+        {
+          "scene_id": "shot-1",
+          "start_ms": 0,
+          "end_ms": 4000,
+          "asset_ids": [
+            "visual-tiktok-shot-1"
+          ],
+          "purpose": "Show the problem without exposition",
+          "cut": "Hard cut on note edge",
+          "motion": "Front-on 2D. Quick rightward pan",
+          "overlay": "Leave the opening frame clear of persistent text.",
+          "effects": "Animate the same original note on separate vector layers."
+        },
+        {
+          "scene_id": "shot-2",
+          "start_ms": 4000,
+          "end_ms": 8000,
+          "asset_ids": [
+            "visual-tiktok-shot-2"
+          ],
+          "purpose": "Make the metaphor visible",
+          "cut": "Match the note across a straight cut",
+          "motion": "Front-on 2D. Follow the falling note",
+          "overlay": "Keep captions clear of the key graphic or prop.",
+          "effects": "Animate the same original note on separate vector layers."
+        },
+        {
+          "scene_id": "shot-3",
+          "start_ms": 8000,
+          "end_ms": 12000,
+          "asset_ids": [
+            "visual-tiktok-shot-3"
+          ],
+          "purpose": "Give the audience a concrete action",
+          "cut": "Hold cleanly on the tray",
+          "motion": "Front-on 2D. Locked",
+          "overlay": "Keep captions clear of the key graphic or prop.",
+          "effects": "Animate the same original note on separate vector layers."
+        }
+      ],
+      "audio": [
+        {
+          "id": "cue-beat-1",
+          "track": "narration",
+          "start_ms": 0,
+          "end_ms": 2300,
+          "asset_id": "voice-tiktok",
+          "scene_ids": [],
+          "segment_ids": [
+            "beat-1"
+          ],
+          "purpose": "Show the familiar problem",
+          "source_requirement": "Use the matching original voice take.",
+          "mix": "Clear foreground level, with room for the intended pause."
+        },
+        {
+          "id": "cue-beat-2",
+          "track": "narration",
+          "start_ms": 4000,
+          "end_ms": 7500,
+          "asset_id": "voice-tiktok",
+          "scene_ids": [],
+          "segment_ids": [
+            "beat-2"
+          ],
+          "purpose": "Introduce a metaphor as a suggestion",
+          "source_requirement": "Use the matching original voice take.",
+          "mix": "Clear foreground level, with room for the intended pause."
+        },
+        {
+          "id": "cue-beat-3",
+          "track": "narration",
+          "start_ms": 8000,
+          "end_ms": 9900,
+          "asset_id": "voice-tiktok",
+          "scene_ids": [],
+          "segment_ids": [
+            "beat-3"
+          ],
+          "purpose": "Resolve the action in plain words",
+          "source_requirement": "Use the matching original voice take.",
+          "mix": "Clear foreground level, with room for the intended pause."
+        },
+        {
+          "id": "cue-texture",
+          "track": "sfx",
+          "start_ms": 600,
+          "end_ms": 1000,
+          "scene_ids": [
+            "shot-1"
+          ],
+          "segment_ids": [],
+          "asset_id": "texture-tiktok",
+          "purpose": "Give the opening a subtle material or room cue.",
+          "source_requirement": "Make an original dry tray click.",
+          "mix": "Keep below the lead voice."
+        }
+      ],
+      "captions": {
+        "enabled": true,
+        "style": {
+          "max_lines": 2,
+          "style": "high-contrast readable captions"
+        },
+        "timing_basis": "estimated",
+        "omissions": [],
+        "cues": [
+          {
+            "id": "caption-beat-1",
+            "segment_id": "beat-1",
+            "speaker": "narrator",
+            "text": "Where did that idea go?",
+            "kind": "speech",
+            "start_ms": 0,
+            "end_ms": 2300
+          },
+          {
+            "id": "caption-beat-2",
+            "segment_id": "beat-2",
+            "speaker": "narrator",
+            "text": "Try giving every new note one landing pad.",
+            "kind": "speech",
+            "start_ms": 4000,
+            "end_ms": 7500
+          },
+          {
+            "id": "caption-beat-3",
+            "segment_id": "beat-3",
+            "speaker": "narrator",
+            "text": "Capture first. Sort later.",
+            "kind": "speech",
+            "start_ms": 8000,
+            "end_ms": 9900
+          }
+        ]
+      }
+    }
+  ],
+  "checklist": [
+    "Clear asset rights and confirm credits before using any external material.",
+    "Record and audition the voice before retiming captions.",
+    "Build the edit manually and inspect a private preview.",
+    "Check legibility, continuity and upload settings in the selected account."
+  ]
+}

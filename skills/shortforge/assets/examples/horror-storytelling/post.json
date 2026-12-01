@@ -1,0 +1,293 @@
+{
+  "kind": "post",
+  "schema_version": 1,
+  "targets": {
+    "youtube-shorts": "base"
+  },
+  "assets": [
+    {
+      "id": "visual-base-shot-1",
+      "role": "visual",
+      "category": "original-footage",
+      "source": "Follow the original storyboard and clear any replacement source.",
+      "requirements": "Shoot an original vertical take from the specified framing.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Production asset still to be made or sourced.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-1"
+          ],
+          "segment_ids": [
+            "beat-1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visual-base-shot-2",
+      "role": "visual",
+      "category": "original-footage",
+      "source": "Follow the original storyboard and clear any replacement source.",
+      "requirements": "Shoot an original vertical take from the specified framing.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Production asset still to be made or sourced.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-2"
+          ],
+          "segment_ids": [
+            "beat-2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visual-base-shot-3",
+      "role": "visual",
+      "category": "original-footage",
+      "source": "Follow the original storyboard and clear any replacement source.",
+      "requirements": "Shoot an original vertical take from the specified framing.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Production asset still to be made or sourced.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-3"
+          ],
+          "segment_ids": [
+            "beat-3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "voice-base",
+      "role": "lead voice",
+      "category": "dialogue",
+      "source": "Record original performer takes using the approved voice package.",
+      "requirements": "Record separate dry takes for the listener and neighbor. Keep the final location change intelligible in mono.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "No recording has been supplied.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-1",
+            "shot-2",
+            "shot-3"
+          ],
+          "segment_ids": [
+            "beat-1",
+            "beat-2",
+            "beat-3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "texture-base",
+      "role": "sound texture",
+      "category": "ambience",
+      "source": "Record original room tone.",
+      "requirements": "Capture cold hallway tone and leave a clean gap after the reply.",
+      "status": "planned",
+      "origin": "planned",
+      "rights": "unknown",
+      "limitations": "Manual sound capture still needed.",
+      "uses": [
+        {
+          "target": "youtube-shorts",
+          "scene_ids": [
+            "shot-1"
+          ],
+          "segment_ids": [
+            "beat-1"
+          ]
+        }
+      ]
+    }
+  ],
+  "capabilities": [],
+  "timelines": [
+    {
+      "id": "base",
+      "timing_basis": "estimated",
+      "duration_ms": 19500,
+      "pacing": "Hold the latch after the reply. Cut to black just before the listener finishes turning.",
+      "grade": "Keep low-key cold light and enough contrast to see that the latch stays closed.",
+      "mix": "Start close and familiar. Leave the late second beat quiet. Audition the directional reveal in headphones and on a phone.",
+      "continuity": "Keep door hardware, lighting direction and corridor proportions consistent.",
+      "edits": [
+        {
+          "scene_id": "shot-1",
+          "start_ms": 0,
+          "end_ms": 6500,
+          "asset_ids": [
+            "visual-base-shot-1"
+          ],
+          "purpose": "Establish an ordinary threshold",
+          "cut": "Hold into the reply",
+          "motion": "Locked eye level. Static",
+          "overlay": "Leave the opening frame clear of persistent text.",
+          "effects": "Use a restrained cut to black. The closed latch remains the anchor."
+        },
+        {
+          "scene_id": "shot-2",
+          "start_ms": 6500,
+          "end_ms": 13000,
+          "asset_ids": [
+            "visual-base-shot-2"
+          ],
+          "purpose": "Build suspicion",
+          "cut": "Cut on the hand pulling back",
+          "motion": "Eye-level insert. Very slow push",
+          "overlay": "Keep captions clear of the key graphic or prop.",
+          "effects": "Use a restrained cut to black. The closed latch remains the anchor."
+        },
+        {
+          "scene_id": "shot-3",
+          "start_ms": 13000,
+          "end_ms": 19500,
+          "asset_ids": [
+            "visual-base-shot-3"
+          ],
+          "purpose": "Make the direction of the threat legible",
+          "cut": "Cut to black on stopped turn",
+          "motion": "Behind listener. Brief measured swivel",
+          "overlay": "Keep captions clear of the key graphic or prop.",
+          "effects": "Use a restrained cut to black. The closed latch remains the anchor."
+        }
+      ],
+      "audio": [
+        {
+          "id": "cue-beat-1",
+          "track": "dialogue",
+          "start_ms": 0,
+          "end_ms": 2700,
+          "asset_id": "voice-base",
+          "scene_ids": [],
+          "segment_ids": [
+            "beat-1"
+          ],
+          "purpose": "Establish the impossible sound",
+          "source_requirement": "Use the matching original voice take.",
+          "mix": "Clear foreground level, with room for the intended pause."
+        },
+        {
+          "id": "cue-beat-2",
+          "track": "dialogue",
+          "start_ms": 6500,
+          "end_ms": 9200,
+          "asset_id": "voice-base",
+          "scene_ids": [],
+          "segment_ids": [
+            "beat-2"
+          ],
+          "purpose": "Offer reassurance that turns into a warning",
+          "source_requirement": "Use the matching original voice take.",
+          "mix": "Clear foreground level, with room for the intended pause."
+        },
+        {
+          "id": "cue-beat-3",
+          "track": "dialogue",
+          "start_ms": 13000,
+          "end_ms": 16100,
+          "asset_id": "voice-base",
+          "scene_ids": [],
+          "segment_ids": [
+            "beat-3"
+          ],
+          "purpose": "Reveal the second location",
+          "source_requirement": "Use the matching original voice take.",
+          "mix": "Clear foreground level, with room for the intended pause."
+        },
+        {
+          "id": "cue-texture",
+          "track": "ambience",
+          "start_ms": 600,
+          "end_ms": 2800,
+          "scene_ids": [
+            "shot-1"
+          ],
+          "segment_ids": [],
+          "asset_id": "texture-base",
+          "purpose": "Give the opening a subtle material or room cue.",
+          "source_requirement": "Record original room tone.",
+          "mix": "Keep below the lead voice."
+        },
+        {
+          "id": "cue-silence",
+          "track": "silence",
+          "start_ms": 11000,
+          "end_ms": 13000,
+          "scene_ids": [
+            "shot-2"
+          ],
+          "segment_ids": [
+            "beat-2"
+          ],
+          "purpose": "Hold the shut latch in silence after the warning.",
+          "source_requirement": "No music or foley during this hold.",
+          "mix": "Leave space before the final line enters."
+        }
+      ],
+      "captions": {
+        "enabled": true,
+        "style": {
+          "max_lines": 2,
+          "style": "high-contrast readable captions"
+        },
+        "timing_basis": "estimated",
+        "omissions": [],
+        "cues": [
+          {
+            "id": "caption-beat-1",
+            "segment_id": "beat-1",
+            "speaker": "narrator",
+            "text": "The door called me by name.",
+            "kind": "speech",
+            "start_ms": 0,
+            "end_ms": 2700
+          },
+          {
+            "id": "caption-beat-2",
+            "segment_id": "beat-2",
+            "speaker": "neighbor",
+            "text": "It's only me. Don't turn around.",
+            "kind": "speech",
+            "start_ms": 6500,
+            "end_ms": 9200
+          },
+          {
+            "id": "caption-beat-3",
+            "segment_id": "beat-3",
+            "speaker": "narrator",
+            "text": "Then it said it from behind me.",
+            "kind": "speech",
+            "start_ms": 13000,
+            "end_ms": 16100
+          }
+        ]
+      }
+    }
+  ],
+  "checklist": [
+    "Clear asset rights and confirm credits before using any external material.",
+    "Record and audition the voice before retiming captions.",
+    "Build the edit manually and inspect a private preview.",
+    "Check legibility, continuity and upload settings in the selected account."
+  ]
+}

@@ -112,4 +112,26 @@ Derive creator copy directly from validated JSON. For an entire artifact view us
 python skills/shortforge/scripts/validate.py export skills/shortforge/assets/examples/horror-storytelling/voice.json --input skills/shortforge/assets/examples/horror-storytelling/script.json --format voice-design
 ```
 
-Review the planned beats, claims, visual feasibility, and spoken copy before approving. Structural validation checks relationships and timing. It cannot determine whether a claim is true or a scene lands with its audience. The bundled science, stickman, and horror examples cover creative stages through voice and storyboard. Post-production and publishing are later milestones.
+Review the planned beats, claims, visual feasibility, and spoken copy before approving. Structural validation checks relationships and timing. Factual accuracy and editorial quality require review.
+
+## Production and publishing handoff
+
+**Blueprint** adds a production inventory, sound and editing plans, estimated captions, QC checklist, and publishing copy for every selected target. It can finish with the work still planned. **Assisted** adds actual authorized or supplied files, provenance, rights, and an editor handoff. Track missing or uncleared inputs with manual tasks. Blocking work holds approval, and non-blocking work remains visible in the package. **Full Production preview** can review a supplied render for one target. Playback, synchronization and audio pass only with actual human review evidence.
+
+Start with an approved storyboard and applicable voice. Use the production contract to register exact dependencies and effective configuration domains. Register actual editor inputs as `media` at post. A supplied preview uses `supplied-render` at render QC. Approve the exact post review set and then the package containing all selected platform entries. Package export creates new files in a fresh directory outside project state. The directory includes original structured sources, editor and publishing guides, target voice and script copy, applicable SRT and WebVTT, and a hash manifest. Estimated caption files are named accordingly. Style and highlighting remain editor instructions.
+
+```text
+python skills/shortforge/scripts/shortforge.py export-package --workspace . --project demo --output demo-handoff
+python skills/shortforge/scripts/validate.py package --workspace . --project demo --manifest demo-handoff
+python skills/shortforge/scripts/validate.py package --manifest demo-handoff
+```
+
+The combined validation checks the current reviewed snapshot. The manifest-only check works on a copied package, independently of the project. Opening or inspecting an export does not publish it.
+
+The three bundled Blueprints preserve their Milestone 3 creative records. To reproduce offline registration, explicit fixture approvals, and exports for all three, run the production integration test from the repository root.
+
+```text
+python -m unittest discover -s tests -p test_production.py -k complete_guided_blueprints_and_exports -v
+```
+
+For independent authoring, validate planned production JSON with `validate.py production`, supplying `--config` and each structured `--input`. Use project registration for validation involving supplied media and manual tasks. [Production contract](skills/shortforge/references/production-contract.md) · [Blueprint examples](skills/shortforge/assets/examples/README.md)

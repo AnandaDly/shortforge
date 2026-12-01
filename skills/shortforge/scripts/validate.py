@@ -12,6 +12,8 @@ from configuration import ConfigurationError, editorial_advisory, load_json, res
 from creative import CreativeError, timing_advisories, validate_creative
 from creative_export import FORMATS, export_creative
 from project_state import Project
+from production import validate_production
+from production_export import PACKAGE_STAGES, validate_manifest
 
 
 BUNDLE = Path(__file__).resolve().parents[1]
@@ -62,11 +64,16 @@ def main(argv=None):
     project.add_argument("--project", required=True)
     creative = commands.add_parser("creative", help="check creative JSON and its declared inputs")
     export = commands.add_parser("export", help="derive a readable companion from validated creative JSON")
-    for command in (creative, export):
+    production = commands.add_parser("production", help="check planned production JSON before registration")
+    for command in (creative, export, production):
         command.add_argument("artifact", type=Path)
         command.add_argument("--input", action="append", type=Path, default=[], help="upstream creative JSON file")
         command.add_argument("--config", type=Path, help="resolved base configuration JSON")
     export.add_argument("--format", choices=FORMATS, default="markdown")
+    package = commands.add_parser("package", help="check an approved project package or exported manifest directory")
+    package.add_argument("--workspace", type=Path)
+    package.add_argument("--project")
+    package.add_argument("--manifest", type=Path, help="export directory containing manifest.json")
     profile = commands.add_parser("profile", help="validate a channel profile with its preset and defaults")
     profile.add_argument("channel", type=Path)
     resolved = commands.add_parser("resolve", help="print a validated resolved configuration as JSON")
@@ -87,8 +94,32 @@ def main(argv=None):
         if args.command == "project":
             report = Project(args.workspace, args.project).status(validate=True)
             print(json.dumps(report, indent=2, allow_nan=False))
-            return int(bool(report["integrity_failures"] or report["missing_dependencies"]))
-        if args.command in ("creative", "export"):
+            return int(bool(report["integrity_failures"] or report["missing_dependencies"] or report["production_errors"]))
+        if args.command == "package":
+            if bool(args.workspace) != bool(args.project) or not (args.workspace or args.manifest):
+                raise ValueError("provide --workspace and --project, --manifest, or both")
+            manifest = validate_manifest(args.manifest) if args.manifest else None
+            if args.workspace:
+                report = Project(args.workspace, args.project).status(validate=True)
+                stages = PACKAGE_STAGES
+                if not report["creative_contract"] or any(
+                    report["stages"][stage]["status"] != "approved" for stage in stages
+                ):
+                    raise ValueError("package checkpoints must be approved and current; inspect project status")
+                if manifest:
+                    if report["stages"]["render_qc"]["status"] == "approved":
+                        stages += ("render_qc",)
+                    reviewed = {ref for stage in stages for ref in report["stages"][stage]["artifact_versions"]}
+                    current = {row["ref"]: (row["kind"], row["sha256"]) for row in report["artifacts"]
+                               if row["ref"] in reviewed}
+                    exported = {row["ref"]: (row["kind"], row["sha256"]) for row in manifest["source_artifacts"]}
+                    if (manifest["project_id"] != report["project_id"] or manifest["project_revision"] != report["revision"]
+                            or manifest["snapshot_id"] != report["snapshot_id"] or exported != current
+                            or len(exported) != len(manifest["source_artifacts"])):
+                        raise ValueError("manifest does not match the current reviewed project snapshot")
+            print("Production package valid")
+            return 0
+        if args.command in ("creative", "export", "production"):
             inputs = {}
             for path in args.input:
                 document = load_json(path)
@@ -98,6 +129,10 @@ def main(argv=None):
                 inputs[kind] = document
             document = load_json(args.artifact)
             config = load_json(args.config) if args.config else None
+            if args.command == "production":
+                validate_production(document, inputs, config if config is not None else resolve())
+                print("Planned production structure valid")
+                return 0
             validate_creative(document, inputs=inputs, config=config)
             if args.command == "export":
                 sys.stdout.reconfigure(encoding="utf-8")

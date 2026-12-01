@@ -14,8 +14,8 @@ Determine whether the creator wants a standalone deliverable, a new video projec
 | Creative direction | [Reference analysis and original direction](references/creative-direction.md) |
 | Storyboard and visuals | [Storyboard, prompts, and continuity](references/storyboard.md) |
 | Voice | [Voice and manual ElevenLabs handoff](references/voice.md) |
-| Post-production | Plan edit rhythm, sound cues, captions, asset sourcing and review. Use estimated timings until media can be measured. |
-| Publishing and QC | Prepare copy, cover guidance, captions, credits, export settings and an upload checklist for the chosen platform. Verify changing requirements or flag them for verification. |
+| Post-production | [Asset intake, sound, captions, editing and supplied-render QC](references/post-production.md) |
+| Publishing and QC | [Platform packages, approval and export](references/publishing.md) |
 
 Use creative techniques that serve the piece. A curiosity gap, open loop, pattern interrupt, escalation, or seamless loop earns its place when it improves clarity, engagement, or resolution. Evaluate the hook, clarity, originality, audience fit, pacing, visual potential and payoff. Keep the promise truthful and avoid predictions of virality.
 

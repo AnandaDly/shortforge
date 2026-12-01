@@ -19,7 +19,7 @@ EXAMPLES = BUNDLE / "assets" / "examples"
 
 def load_example(name):
     return {file.stem: load_json(file) for file in (EXAMPLES / name).glob("*.json")
-            if file.stem != "video"}
+            if file.stem not in ("video", "post", "package")}
 
 
 class CreativeTests(unittest.TestCase):

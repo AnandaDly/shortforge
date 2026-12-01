@@ -1,6 +1,6 @@
 # ShortForge v0.1 Creative Studio implementation plan
 
-**Status** · Milestones 1 and 2 approved. Milestone 3 authorized on 30 November 2026.
+**Status** · Milestones 1–3 approved. Milestone 4 authorized on 1 December 2026.
 
 **Goal** · Deliver the Blueprint workflow, Assisted asset handling and editor handoff, and limited Full Production QC intake in a portable, resumable Agent Skill.
 
@@ -60,4 +60,4 @@ Proceed in order. For deterministic behavior, add a failing check, implement the
 - **Offline workflow and verification** coexist through supplied evidence, documented access limits, and manual fallbacks. Network verification may still be needed for current claims or platform requirements. The host model session is a separate prerequisite.
 - **Automation and v0.1 scope** are reconciled by mode. Blueprint is complete, Assisted depends on available authorized capabilities, and Full Production remains partial until the automated pipeline is implemented and verified.
 
-Present Milestone 3 for independent review before starting Milestone 4.
+Present Milestone 4 for independent review before starting Milestone 5.

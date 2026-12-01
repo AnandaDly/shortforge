@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from configuration import load_json, patch_resolved, resolve_platform, resolve_with_layers
 from creative import CreativeError, KINDS, has_speech, required_domains, validate_creative
+from production import PRODUCTION, validate_production
 
 
 SCHEMA_VERSION = 2
@@ -438,7 +439,7 @@ class Project:
         registered = {row["relative_path"] for row in artifacts}
         unregistered = sorted(f"artifacts/{path.name}" for path in self.artifacts.iterdir()
                               if f"artifacts/{path.name}" not in registered) if self.artifacts.is_dir() else []
-        return {
+        report = {
             **metadata, "schema_version": SCHEMA_VERSION, "configuration": config,
             "creative_contract": 1 if creative_revision is not None else None,
             "configuration_history": snapshots, "artifacts": artifacts, "decisions": decisions, "stages": stages,
@@ -450,6 +451,17 @@ class Project:
             "retired_artifacts": sorted(retirements),
             "unregistered_files": unregistered,
         }
+        report["production_errors"] = {}
+        if creative_revision is not None:
+            for stage in PRODUCTION:
+                if stages[stage]["status"] != "approved":
+                    continue
+                try:
+                    self._check_production_gate(stage, report)
+                except StateError as error:
+                    stages[stage]["status"] = stages[stage]["review_status"] = "stale"
+                    report["production_errors"][stage] = str(error)
+        return report
 
     @staticmethod
     def _next(report):
@@ -552,6 +564,50 @@ class Project:
                 if script["ref"] not in voice["dependencies"]:
                     raise StateError("voice and storyboard must use the same exact script version")
 
+    def _check_production_artifact(self, source, kind, dependencies, domains, report, *, approving=False):
+        required = PRODUCTION[kind][1]
+        if missing := required - {reference.split("@")[0] for reference in domains}:
+            raise StateError(f"production {kind} requires current domains: {', '.join(sorted(missing))}")
+        try:
+            document = load_json(source)
+            if document.get("kind") != kind:
+                raise ValueError(f"JSON kind must match registered kind {kind}")
+            artifacts = {artifact["ref"]: artifact for artifact in report["artifacts"]}
+            stale = set(report["stale_artifacts"])
+            registered = {}
+            inputs = {}
+            upstream = {}
+            for ref in dependencies:
+                row = artifacts[ref]
+                if ref in stale or row.get("retirement"):
+                    raise ValueError(f"unusable dependency {ref}")
+                registered[ref] = row
+                if row["kind"] in {"script", "storyboard", "voice", "post", "package"}:
+                    if row["kind"] in inputs:
+                        raise ValueError(f"choose one exact {row['kind']} dependency")
+                    inputs[row["kind"]] = load_json(self._artifact_path(row["relative_path"]))
+                    upstream[row["kind"]] = row
+            if kind == "post" and {"script", "storyboard"} <= upstream.keys():
+                script_ref = upstream["script"]["ref"]
+                if script_ref not in upstream["storyboard"]["dependencies"] or (
+                    "voice" in upstream and script_ref not in upstream["voice"]["dependencies"]
+                ):
+                    raise ValueError("post, storyboard and voice must use the same exact script")
+            tasks = {task["task_id"]: task for task in report["manual_tasks"]}
+            validate_production(document, inputs, report["configuration"]["base"], registered=registered,
+                                tasks=tasks, approving=approving)
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            raise StateError(f"production {kind}: {error}") from error
+
+    def _check_production_gate(self, stage, report):
+        reviewed = report["stages"][stage]["artifact_versions"]
+        documents = [row for row in report["artifacts"] if row["kind"] == stage and row["ref"] in reviewed]
+        if len(documents) != 1:
+            raise StateError(f"review one structured production {stage} artifact")
+        row = documents[0]
+        self._check_production_artifact(self._artifact_path(row["relative_path"]), stage, row["dependencies"],
+                                        row["configuration_dependencies"], report, approving=True)
+
     def record(self, expected, artifact_id, kind, stage, source, depends=(), domains=()):
         _id(artifact_id, "artifact ID")
         if not re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", kind) or len(kind) > 64:
@@ -561,6 +617,12 @@ class Project:
         with self._mutation(expected) as (db, metadata):
             report = self._report(db, metadata)
             self._check_stage(report, stage)
+            if report["creative_contract"] and kind in PRODUCTION and kind != stage:
+                raise StateError(f"production kind {kind} belongs to stage {kind}")
+            if report["creative_contract"] and (
+                (kind == "media" and stage != "post") or (kind == "supplied-render" and stage != "render_qc")
+            ):
+                raise StateError("media belongs to post and supplied-render belongs to render_qc")
             versions = {row["ref"]: row for row in report["artifacts"]}
             heads = {row["artifact_id"]: row["ref"] for row in versions.values()}
             stale = set(report["stale_artifacts"])
@@ -613,6 +675,22 @@ class Project:
                 except StateError:
                     target.unlink()
                     raise
+            if report["creative_contract"] and kind in {*PRODUCTION, "media", "supplied-render"}:
+                try:
+                    if kind in PRODUCTION:
+                        self._check_production_artifact(target, kind, dependencies, configuration_dependencies, report)
+                    elif target.stat().st_size == 0:
+                        raise StateError("registered media must contain an actual supplied file")
+                    elif kind == "supplied-render":
+                        with target.open("rb") as media:
+                            header = media.read(256)
+                        iso_video = target.suffix in (".mp4", ".mov") and header[4:8] == b"ftyp"
+                        webm = target.suffix == ".webm" and header.startswith(b"\x1a\x45\xdf\xa3") and b"webm" in header
+                        if not (iso_video or webm):
+                            raise StateError("supplied render must be an MP4, MOV with ftyp, or WebM container")
+                except StateError:
+                    target.unlink()
+                    raise
             now = _now()
             db.execute("INSERT INTO artifacts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                        (artifact_id, version, kind, stage, relative_path, digest.hexdigest(), now,
@@ -660,6 +738,8 @@ class Project:
                 raise StateError(f"supply required artifacts first: {', '.join(entry['missing_kinds'])}")
             if action in ("approve", "skip"):
                 self._check_creative_gate(stage, action, scope, kinds, report)
+            if action == "approve" and report["creative_contract"] and stage in PRODUCTION:
+                self._check_production_gate(stage, report)
             decision_id = db.execute(
                 """INSERT INTO decisions(stage_id, action, scope, reviewer, reason, decided_at, project_revision,
                    artifact_versions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",

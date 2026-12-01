@@ -89,4 +89,8 @@ For optional deliverables that are inapplicable, record a reason against the aff
 
 ### Creative artifact contracts
 
-The installed bundle includes version 1 compatibility and the refined version 2 fields, guided dependency rules, timing advisories and export formats. Creative artifact versions are independent of the persisted SQLite schema. Post-production and publishing retain the planned contracts above. [Bundled creative artifact contract](../skills/shortforge/references/creative-contract.md)
+The installed bundle includes version 1 compatibility and the refined version 2 fields, guided dependency rules, timing advisories and export formats. Artifact versions are independent of persisted SQLite schema versions. [Bundled creative artifact contract](../skills/shortforge/references/creative-contract.md)
+
+### Production contract 1
+
+The `post`, `package`, and `render_qc` artifact kinds carry production, publishing, and supplied-preview data. Registered media uses kind `media` at post or `supplied-render` at render QC. Approval validates exact dependencies and effective settings. Export manifest version 1 links the reviewed snapshot and the original bytes' hashes to portable derived files. [Bundled production contract](../skills/shortforge/references/production-contract.md)

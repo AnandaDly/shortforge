@@ -1,6 +1,6 @@
-# Creative-stage examples
+# Blueprint production examples
 
-These original sample artifacts are for offline structural tests and editorial exercises. They stop at storyboard and voice. The files describe planned shots and performance. They contain no generated media or live agent evaluation results.
+These original sample artifacts are for offline structural tests and editorial exercises. The creative records describe planned shots and performances. Each example also contains a complete Blueprint post plan and publishing package. The records describe planned production with estimated timings. Actual media and playback are separate checkpoints.
 
 | Example | Creative handoff |
 | --- | --- |
@@ -9,3 +9,11 @@ These original sample artifacts are for offline structural tests and editorial e
 | Horror storytelling | Establish a closed door and keep the latch shut while a familiar voice moves behind the listener. Use the same corridor, light and prop details. The handoff has clean turns for two speakers, expressive direction, and an unavailable provider-format note. For guided use, ask the creator to confirm the fiction evidence waiver. [Research](horror-storytelling/research.json) · [Script](horror-storytelling/script.json) · [Direction](horror-storytelling/direction.json) · [Storyboard](horror-storytelling/storyboard.json) · [Continuity](horror-storytelling/continuity.json) · [Voice](horror-storytelling/voice.json) |
 
 Each companion is derived from the JSON in its folder. The script includes hook realization and pacing intent, the storyboard lists source requirements and separate still and motion prompts, and the voice handoff includes casting, audition, clean and expressive copy. [Science handoff](science-documentary/HANDOFF.md) · [Stickman handoff](stickman-explainer/HANDOFF.md) · [Horror handoff](horror-storytelling/HANDOFF.md) · [Editorial review](EDITORIAL-REVIEW.md)
+
+| Blueprint | Production and publishing |
+| --- | --- |
+| Science documentary | Planned footage and editable diagrams, documentary narration and room tone, estimated captions, and distinct YouTube and Instagram handoffs. [Post plan](science-documentary/post.json) · [Publishing](science-documentary/package.json) |
+| Stickman explainer | Original vector layers and dry foley, a distinct 12-second TikTok cut and captions alongside the YouTube version. [Post plan](stickman-explainer/post.json) · [Publishing](stickman-explainer/package.json) |
+| Horror storytelling | A fictional premise, closed-door continuity, dialogue, a deliberate silence cue and a restrained grade. [Post plan](horror-storytelling/post.json) · [Publishing](horror-storytelling/package.json) |
+
+Apply the example's `video.json` if present. Follow the production contract to register the real input versions and review work, or run the repository's production tests to reproduce the offline approval and export exercise. [Production artifact contract](../../references/production-contract.md)
