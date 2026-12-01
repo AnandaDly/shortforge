@@ -76,9 +76,9 @@
     },
     {
       "id": "script-storyboard",
-      "status": "pending",
+      "status": "pass",
       "method": "structural",
-      "note": "Review script storyboard before production or final upload."
+      "note": "Synthetic planning fixture. Structural review only."
     },
     {
       "id": "evidence",
@@ -112,27 +112,27 @@
     },
     {
       "id": "captions",
-      "status": "pending",
+      "status": "pass",
       "method": "structural",
-      "note": "Review captions before production or final upload."
+      "note": "Synthetic planning fixture. Structural review only."
     },
     {
       "id": "timeline",
-      "status": "pending",
+      "status": "pass",
       "method": "structural",
-      "note": "Review timeline before production or final upload."
+      "note": "Synthetic planning fixture. Structural review only."
     },
     {
       "id": "platform-settings",
-      "status": "pending",
+      "status": "pass",
       "method": "structural",
-      "note": "Review platform settings before production or final upload."
+      "note": "Synthetic planning fixture. Structural review only."
     },
     {
       "id": "publishing",
-      "status": "pending",
+      "status": "pass",
       "method": "structural",
-      "note": "Review publishing before production or final upload."
+      "note": "Synthetic planning fixture. Structural review only."
     },
     {
       "id": "playback",

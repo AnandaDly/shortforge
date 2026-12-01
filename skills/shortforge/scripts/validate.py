@@ -13,7 +13,7 @@ from creative import CreativeError, timing_advisories, validate_creative
 from creative_export import FORMATS, export_creative
 from project_state import Project
 from production import validate_production
-from production_export import PACKAGE_STAGES, validate_manifest
+from production_export import validate_manifest, validate_project_package
 
 
 BUNDLE = Path(__file__).resolve().parents[1]
@@ -100,24 +100,11 @@ def main(argv=None):
                 raise ValueError("provide --workspace and --project, --manifest, or both")
             manifest = validate_manifest(args.manifest) if args.manifest else None
             if args.workspace:
-                report = Project(args.workspace, args.project).status(validate=True)
-                stages = PACKAGE_STAGES
-                if not report["creative_contract"] or any(
-                    report["stages"][stage]["status"] != "approved" for stage in stages
-                ):
-                    raise ValueError("package checkpoints must be approved and current; inspect project status")
-                if manifest:
-                    if report["stages"]["render_qc"]["status"] == "approved":
-                        stages += ("render_qc",)
-                    reviewed = {ref for stage in stages for ref in report["stages"][stage]["artifact_versions"]}
-                    current = {row["ref"]: (row["kind"], row["sha256"]) for row in report["artifacts"]
-                               if row["ref"] in reviewed}
-                    exported = {row["ref"]: (row["kind"], row["sha256"]) for row in manifest["source_artifacts"]}
-                    if (manifest["project_id"] != report["project_id"] or manifest["project_revision"] != report["revision"]
-                            or manifest["snapshot_id"] != report["snapshot_id"] or exported != current
-                            or len(exported) != len(manifest["source_artifacts"])):
-                        raise ValueError("manifest does not match the current reviewed project snapshot")
+                readiness = validate_project_package(Project(args.workspace, args.project), manifest)
+            else:
+                readiness = manifest["readiness"]
             print("Production package valid")
+            print(json.dumps(readiness, indent=2, allow_nan=False))
             return 0
         if args.command in ("creative", "export", "production"):
             inputs = {}

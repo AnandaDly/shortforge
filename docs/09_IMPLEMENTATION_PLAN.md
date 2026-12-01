@@ -1,6 +1,6 @@
 # ShortForge v0.1 Creative Studio implementation plan
 
-**Status** · Milestones 1–3 approved. Milestone 4 authorized on 1 December 2026.
+**Status** · Milestones 1–3 approved. Milestone 4 approved subject to targeted release-readiness fixes. Milestone 5 remains gated.
 
 **Goal** · Deliver the Blueprint workflow, Assisted asset handling and editor handoff, and limited Full Production QC intake in a portable, resumable Agent Skill.
 
@@ -48,6 +48,7 @@ Proceed in order. For deterministic behavior, add a failing check, implement the
 - **Configuration (R2).** All nine domains validate. Defaults, style preset, channel profile, and video overrides merge deterministically. Existing projects retain resolved configuration when an external profile changes, and an explicit update reopens dependent work.
 - **Creative direction and research (R3, R4).** Accessible references yield traceable observations and original direction. Unavailable material has an explicit access outcome. Each verified claim links to evidence, and unresolved factual claims are kept out of asserted copy or qualified as uncertain.
 - **Complete Blueprint (R4–R6).** A creator approves a package with strategy and ideas, research or a fictional premise, hooks, timed script, direction, storyboard, visual prompts, applicable voice artifacts, sound, editing, captions, QC plan and packages for selected platforms. A factual fixture and a custom-profile fictional fixture pass without external media generation.
+- **Package integrity and readiness (R6, R9).** Offline validation rejects inconsistent source bytes, missing exports and incorrect derivatives even when inventory hashes are recomputed. Trusted-project validation detects snapshot drift. Planning approval requires structural checks and exact approved creative decisions. Media, editorial and publishing readiness retain pending items and documented exclusions. Target handoffs identify the approved cut and production order.
 - **Voice usability (R5).** The recording handoff has clean and expressive narration, casting, pronunciation, speaker turns when applicable, voice direction and manual Voice Design copy when requested. Model-specific formatting names the model and interface and records official documentation or a pending fallback.
 - **Persistent workflow (R7).** Approval binds exact versions. Valid skips carry rationale, mandatory gates enforce approval, and a later revision invalidates only dependents. Both agents resume from copied project state with the same valid decisions and next action.
 - **Mode and provider boundaries (R8).** Assisted accepts authorized assets and offers an editor handoff when no tool is available. The Full Production preview records manual render provenance and a QC result while keeping Full Production partial. No paid execution, automated rendering, or publishing integrations are required for acceptance.

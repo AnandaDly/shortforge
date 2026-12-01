@@ -1,6 +1,7 @@
 """Deterministic checks and caption exports for planned production."""
 
 import re
+from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 from configuration import resolve_platform
@@ -17,9 +18,15 @@ QC_CATEGORIES = {"editorial", "script-storyboard", "evidence", "continuity", "vo
                  "captions", "timeline", "platform-settings", "publishing", "playback"}
 RENDER_CHECKS = {"playback", "sync", "audio"}
 QC_STATUS = {"pass", "fail", "pending", "blocked", "not_applicable"}
+PLANNING_CHECKS = {"script-storyboard", "captions", "timeline", "platform-settings", "publishing"}
 ASSET_TYPES = (ASSET_CATEGORIES - {"mixed"}) | {
-    "narration", "dialogue", "music", "ambience", "sfx", "captions", "graphic",
+    "narration", "dialogue", "music", "ambience", "sfx", "captions", "graphic", "alignment-render",
 }
+ALIGNMENT_SUFFIXES = {
+    "narration": {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".aif", ".aiff", ".wma", ".webm"},
+    "alignment-render": {".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v"},
+}
+ALIGNMENT_SUFFIXES["dialogue"] = ALIGNMENT_SUFFIXES["narration"]
 
 
 def _strings(doc, key, *, required=False):
@@ -68,8 +75,13 @@ def _qc(doc, key, required, media=False):
             _require(media and check["method"] == "playback", "media QC pass requires actual playback review")
             _text(check, "reviewer", "evidence")
             _date(check.get("observed_at"), "playback observed_at")
-        elif check["status"] == "pass" and identifier in {"editorial", "evidence", "continuity", "voice", "rights"}:
-            _require(check["method"] == "human", f"{identifier} QC pass requires human review")
+        elif check["status"] == "pass":
+            if identifier in {"editorial", "evidence", "continuity", "voice", "rights"}:
+                _require(check["method"] == "human", f"{identifier} QC pass requires human review")
+            if check["method"] in ("human", "playback"):
+                _require(check["method"] == "human", "playback passes belong to supplied-render QC")
+                _text(check, "reviewer", "evidence")
+                _date(check.get("observed_at"), "review observed_at")
     return checks
 
 
@@ -104,6 +116,8 @@ def _assets(post, scripts, boards, mode, registered, tasks):
         _choices(asset.get("status"), {"planned", "missing", "available"}, "asset status")
         _choices(asset.get("origin"), {"planned", "imported", "manual", "tool"}, "asset origin")
         _choices(asset.get("rights"), {"cleared", "unknown", "restricted"}, "asset rights")
+        if "redistribution" in asset:
+            _redistribution(asset)
         uses = _array(asset, "uses")
         _require(uses, "asset needs scene or segment references")
         for use in uses:
@@ -138,7 +152,13 @@ def _assets(post, scripts, boards, mode, registered, tasks):
     return assets
 
 
-def _caption_track(track, segments, duration, settings, registered, language):
+def _redistribution(asset):
+    permission = _object(asset["redistribution"], "source-file redistribution")
+    _choices(permission.get("status"), {"cleared", "unknown", "restricted"}, "redistribution status")
+    _text(permission, "basis")
+
+
+def _caption_track(track, segments, duration, settings, registered, language, assets, target):
     _object(track, "captions")
     _require(type(track.get("enabled")) is bool and track["enabled"] == settings["enabled"],
              "caption enablement must match effective settings")
@@ -146,9 +166,25 @@ def _caption_track(track, segments, duration, settings, registered, language):
     _require(track.get("style") == style, "caption style must match effective settings")
     _choices(track.get("timing_basis"), {"estimated", "measured"}, "caption timing basis")
     if track["timing_basis"] == "measured":
-        _version(track.get("alignment_version"), registered)
-        _text(track, "alignment_source")
+        ref = track.get("alignment_version")
+        media = _version(ref, registered)
+        suffix = media.get("suffix", PurePosixPath(media.get("relative_path", "")).suffix)
+        _require(any(asset.get("artifact_version") == ref and
+                     suffix in ALIGNMENT_SUFFIXES.get(asset["category"], ())
+                     and any(use["target"] == target for use in asset["uses"])
+                     for asset in assets.values()),
+                 "measured captions need a registered audio or video source used by this target")
+        _text(track, "alignment_source", "timing_limitations")
         _choices(track.get("verification"), {"verified", "pending"}, "measured alignment verification")
+        if track["verification"] == "verified" or "verification_evidence" in track:
+            evidence = _object(track.get("verification_evidence"), "caption verification evidence")
+            _text(evidence, "reviewer", "observations")
+            _date(evidence.get("observed_at"), "caption verification observed_at")
+            targets = _array(evidence, "targets")
+            _links(targets, {use["target"] for asset in assets.values() if asset.get("artifact_version") == ref
+                             for use in asset["uses"]}, "caption verification targets")
+            _require(evidence.get("source_version") == ref and target in targets,
+                     "caption verification must name the same source version and target")
     omissions = _index(track, "omissions", id_key="segment_id", minimum=0)
     for omission in omissions.values():
         _text(omission, "reason")
@@ -234,7 +270,7 @@ def _timeline_plan(plan, scenes, segments, assets, settings, registered, target,
                 covered.update(segment_ids)
     _require(all(key in covered for key, segment in segments.items() if segment["text"].strip()),
              "spoken segments need narration or dialogue cues")
-    _caption_track(plan.get("captions"), segments, duration, settings["captions"], registered, language)
+    _caption_track(plan.get("captions"), segments, duration, settings["captions"], registered, language, assets, target)
 
 
 def _post(doc, inputs, config, registered, tasks):
@@ -300,12 +336,50 @@ def _package(doc, post, config):
     _strings(doc, "limitations")
 
 
-def _render(doc, config, registered):
+def render_technical(doc, settings, duration):
+    """Compare available observations with the approved cut, preserving their evidence basis."""
+    technical = doc.get("technical", {})
+    width, height = technical.get("width"), technical.get("height")
+    issues = {}
+    resolution = settings["resolution"]
+    for field in ("width", "height"):
+        if field in technical and technical[field] != resolution[field]:
+            issues[field] = f"{technical[field]} px observed, {resolution[field]} px planned"
+    a, b = map(int, settings["aspect_ratio"].split(":"))
+    ratios = []
+    if width and height:
+        ratios.append((width, height))
+    if "aspect_ratio" in technical:
+        ratios.append(tuple(map(int, technical["aspect_ratio"].split(":"))))
+    for x, y in ratios:
+        if abs(x * b - y * a) * 100 > y * a:
+            issues["aspect_ratio"] = f"{x}:{y} observed, {a}:{b} planned"
+    if "target" in technical and technical["target"] != doc["target"]:
+        issues["target"] = f"{technical['target']} observed, {doc['target']} reviewed"
+    rate = settings["frame_rate"]
+    if "frame_rate" in technical and abs(technical["frame_rate"] - rate) > 0.1 + 1e-9:
+        issues["frame_rate"] = f"{technical['frame_rate']} fps observed, {rate} fps planned"
+    if duration is not None and "duration_ms" in technical:
+        if abs(technical["duration_ms"] - duration) > max(250, 2000 / rate):
+            issues["duration_ms"] = f"{technical['duration_ms']} ms observed, {duration} ms cut"
+    deviations = {row["id"] for row in doc.get("technical_deviations", [])}
+    required = {"width", "height", "frame_rate", "duration_ms"}
+    return {
+        "method": technical.get("method", "unavailable"), "observations": technical,
+        "mismatches": issues, "unresolved": sorted(issues.keys() - deviations),
+        "complete": duration is not None and required <= technical.keys() and technical.get("method") == "inspected",
+        "accepted_deviations": doc.get("technical_deviations", []),
+    }
+
+
+def _render(doc, inputs, config, registered):
     _require(config["production"]["mode"] == "full", "supplied-render QC is a Full Production preview")
     _choices(doc.get("target"), config["platform"]["targets"], "render target")
     _text(doc, "provenance")
     _choices(doc.get("origin"), {"supplied", "manual"}, "render origin")
     _choices(doc.get("rights"), {"cleared", "unknown", "restricted"}, "render rights")
+    if "redistribution" in doc:
+        _redistribution(doc)
     _version(doc.get("render_version"), registered, "supplied-render")
     _strings(doc, "observations", required=True)
     if "technical" in doc:
@@ -318,8 +392,27 @@ def _render(doc, config, registered):
         if "frame_rate" in technical:
             rate = technical["frame_rate"]
             _require(type(rate) in (int, float) and 0 < rate < float("inf"), "render frame_rate must be positive")
+        if "aspect_ratio" in technical:
+            ratio = technical["aspect_ratio"]
+            _require(isinstance(ratio, str) and re.fullmatch(r"[1-9][0-9]{0,8}:[1-9][0-9]{0,8}", ratio),
+                     "render aspect_ratio must use positive width:height")
+        if "target" in technical:
+            _choices(technical["target"], config["platform"]["targets"], "reported or inspected render target")
     _strings(doc, "issues")
     _qc(doc, "checks", RENDER_CHECKS, media=True)
+    target = doc["target"]
+    duration = None
+    if "post" in inputs:
+        post = inputs["post"]
+        duration = _index(post, "timelines")[post["targets"][target]]["duration_ms"]
+    comparison = render_technical(doc, platform_settings(config, target), duration)
+    if "technical_deviations" in doc:
+        for key, deviation in _index(doc, "technical_deviations", minimum=0).items():
+            _require(key != "target" and key in comparison["mismatches"] and comparison["method"] == "inspected",
+                     "technical deviations must address inspected mismatches")
+            _text(deviation, "reviewer", "reason", "evidence")
+            _date(deviation.get("observed_at"), "technical deviation observed_at")
+    return comparison
 
 
 def validate_production(doc, inputs, config, *, registered=None, tasks=None, approving=False):
@@ -340,14 +433,27 @@ def validate_production(doc, inputs, config, *, registered=None, tasks=None, app
         if approving:
             _require(not any(check["status"] in ("fail", "blocked") for check in doc["qc"]),
                      "resolve failed or blocked package QC before approval")
+            checks = {check["id"]: check for check in doc["qc"]}
+            _require(all(checks[key]["status"] == "pass" and checks[key]["method"] == "structural"
+                         for key in PLANNING_CHECKS), "complete required structural planning checks before approval")
     else:
-        _render(doc, config, registered)
+        comparison = _render(doc, inputs, config, registered)
         if approving:
             checks = {check["id"]: check["status"] for check in doc["checks"]}
             _require(checks["playback"] == "pass" and all(checks[key] in ("pass", "not_applicable")
                                                          for key in ("sync", "audio")),
                      "render approval needs playback evidence and resolved sync/audio checks")
             _require(doc["rights"] == "cleared" and not doc["issues"], "resolve render rights and outstanding issues")
+            _require(not comparison["unresolved"], "unresolved render technical mismatches: " + ", ".join(
+                f"{key}: {comparison['mismatches'][key]}" for key in comparison["unresolved"]))
+            if "post" in inputs:
+                post = inputs["post"]
+                plan = _index(post, "timelines")[post["targets"][doc["target"]]]
+                _require(not plan["captions"]["cues"] or checks["sync"] == "pass",
+                         "planned caption cues require a playback synchronization pass")
+                _require(not any(cue["track"] != "silence" for cue in plan["audio"]) or checks["audio"] == "pass",
+                         "planned audio requires a playback audio pass")
+        return comparison
 
 
 def caption_text(track, format_name):
@@ -359,6 +465,8 @@ def caption_text(track, format_name):
         blocks.append("WEBVTT")
         if track["timing_basis"] == "estimated":
             blocks.append("NOTE Estimated timings. Verify against the final audio.")
+        else:
+            blocks.append(f"NOTE Measured timings. Alignment verification {track['verification']}.")
 
     def timestamp(ms):
         total_seconds, fraction = divmod(ms, 1000)

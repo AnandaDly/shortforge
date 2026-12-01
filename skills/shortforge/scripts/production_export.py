@@ -8,13 +8,15 @@ import re
 import shutil
 
 from configuration import load_json
-from creative import KINDS, TARGETS
+from creative import KINDS, TARGETS, has_speech, validate_creative
 from creative_export import export_creative
-from production import caption_text
+from production import caption_text, render_technical, validate_production
 
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 PORTABLE = re.compile(r"[a-z0-9][a-z0-9@._-]*")
+REF = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*@[1-9][0-9]*")
+SHA256 = re.compile(r"[0-9a-f]{64}")
 PACKAGE_STAGES = ("brief", "research", "script", "direction", "storyboard", "post", "package")
 
 
@@ -45,6 +47,8 @@ def _timing(track):
     result = {"edit": "estimated", "captions": track["timing_basis"] if track["enabled"] else "disabled"}
     if track["timing_basis"] == "measured":
         result["alignment_verification"] = track["verification"]
+        result.update({key: track[key] for key in ("alignment_version", "alignment_source", "timing_limitations",
+                                                  "verification_evidence") if key in track})
     return result
 
 
@@ -117,31 +121,397 @@ def _publishing_view(item):
     return "\n".join(lines) + "\n"
 
 
-def export_package(project, destination):
-    report = project.status(validate=True)
+def _source_records(report, stages):
+    reviewed = {ref for stage in stages for ref in report["stages"][stage]["artifact_versions"]}
+    return [
+        {**{key: row[key] for key in ("ref", "kind", "sha256", "stage_id", "dependencies")},
+         "suffix": PurePosixPath(row["relative_path"]).suffix}
+        for row in sorted(report["artifacts"], key=lambda item: item["ref"]) if row["ref"] in reviewed
+    ]
+
+
+def _project_metadata(report):
     if not report["creative_contract"] or report["stages"]["package"]["status"] != "approved":
         raise ValueError("package export needs explicit approval of the structured package")
-    stages = PACKAGE_STAGES
-    if any(report["stages"][stage]["status"] != "approved" for stage in stages):
-        raise ValueError("package export requires all Blueprint checkpoints through package to remain approved")
-    qc_ready = report["stages"]["render_qc"]["status"] == "approved"
-    if qc_ready:
-        stages += ("render_qc",)
-    references = {ref for stage in stages for ref in report["stages"][stage]["artifact_versions"]}
-    artifacts = {row["ref"]: row for row in report["artifacts"] if row["ref"] in references}
-    configuration = report["configuration"]["base"]
-    source_paths = {ref: project._artifact_path(row["relative_path"]) for ref, row in artifacts.items()}
-    documents, document_refs = {}, {}
-    for ref, row in artifacts.items():
-        if row["kind"] in {*KINDS, "post", "package", "render_qc"}:
-            payload = source_paths[ref].read_bytes()
-            if hashlib.sha256(payload).hexdigest() != row["sha256"]:
-                raise ValueError(f"source changed during export: {ref}")
-            documents[row["kind"]] = json.loads(payload)
-            document_refs[row["kind"]] = ref
-    post, package = documents["post"], documents["package"]
-    targets = configuration["platform"]["targets"]
-    mode = configuration["production"]["mode"]
+    if any(report["stages"][stage]["status"] != "approved" for stage in PACKAGE_STAGES):
+        raise ValueError("package checkpoints must remain approved and current")
+    render_status = report["stages"]["render_qc"]["status"]
+    stages = PACKAGE_STAGES + (("render_qc",) if render_status == "approved" else ())
+    config = report["configuration"]["base"]
+    pending_render_refs = set(report["stages"]["render_qc"]["artifact_versions"]) if render_status != "approved" else set()
+    return {
+        "format_version": FORMAT_VERSION, "project_id": report["project_id"], "mode": config["production"]["mode"],
+        "targets": config["platform"]["targets"], "project_revision": report["revision"],
+        "snapshot_id": report["snapshot_id"], "configuration": config,
+        "source_artifacts": _source_records(report, stages),
+        "outstanding_manual_tasks": report["open_manual_tasks"], "render_qc": render_status,
+        "waived_manual_tasks": [task for task in report["manual_tasks"] if task["effective_status"] == "waived"],
+        "pending_render_inputs": sorted(row["ref"] for row in report["artifacts"]
+                                        if row["kind"] == "supplied-render" and row["ref"] in pending_render_refs),
+    }
+
+
+def validate_project_package(project, manifest=None):
+    report = project.status(validate=True)
+    current = _project_metadata(report)
+    if manifest is not None and any(manifest.get(key) != value for key, value in current.items()):
+        raise ValueError("manifest does not match the current reviewed project snapshot")
+    sources, by_kind, copies = _sources(current)
+    _, docs = _project_documents(project, report, sources, by_kind)
+    _, summary = _derive(current, docs, sources, copies)
+    if manifest is not None and any(manifest.get(key) != value for key, value in summary.items()):
+        raise ValueError("manifest delivery data does not match the current reviewed project snapshot")
+    return summary["readiness"]
+
+
+def _sources(metadata):
+    sources = metadata["source_artifacts"]
+    if not isinstance(sources, list):
+        raise ValueError("source_artifacts must be an array")
+    by_ref, by_kind, copies = {}, {}, {}
+    ids = set()
+    allowed_stages = PACKAGE_STAGES + (("render_qc",) if metadata["render_qc"] == "approved" else ())
+    expected_stages = {**KINDS, **{kind: kind for kind in ("brief", "post", "package", "render_qc")},
+                       "media": "post", "supplied-render": "render_qc"}
+    for row in sources:
+        fields = {"ref", "kind", "sha256", "stage_id", "dependencies", "suffix"}
+        if (not isinstance(row, dict) or set(row) != fields
+                or any(not isinstance(row[key], str) for key in fields - {"dependencies"})
+                or not REF.fullmatch(row["ref"]) or not SHA256.fullmatch(row["sha256"])
+                or not re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", row["kind"])
+                or not re.fullmatch(r"(?:\.[a-z0-9]{1,12})?", row["suffix"])
+                or row["stage_id"] not in allowed_stages
+                or row["stage_id"] != expected_stages.get(row["kind"], row["stage_id"])):
+            raise ValueError("invalid source artifact record")
+        ref, kind = row["ref"], row["kind"]
+        if ref in by_ref:
+            raise ValueError(f"duplicate source artifact reference: {ref}")
+        identifier = ref.split("@")[0]
+        if identifier in ids:
+            raise ValueError(f"multiple source versions for artifact ID: {identifier}")
+        ids.add(identifier)
+        by_ref[ref] = row
+        if kind == "brief":
+            copies[f"creative/brief-{ref}{row['suffix']}"] = ref
+        elif kind in {*KINDS, "post", "package", "render_qc"}:
+            if kind in by_kind:
+                raise ValueError(f"duplicate authoritative source kind: {kind}")
+            by_kind[kind] = row
+            relative = f"creative/{kind}.json" if kind in KINDS else kind.replace("_", "-") + ".json"
+            copies[relative] = ref
+    if not any(row["kind"] == "brief" for row in sources) or not {
+        "research", "script", "direction", "storyboard", "post", "package"
+    } <= by_kind.keys() or ("render_qc" in by_kind) != (metadata["render_qc"] == "approved"):
+        raise ValueError("required authoritative source records are missing or inconsistent")
+    for ref, row in by_ref.items():
+        deps = row["dependencies"]
+        if (not isinstance(deps, list) or any(not isinstance(dep, str) or dep not in by_ref for dep in deps)
+                or len(deps) != len(set(deps)) or ref in deps):
+            raise ValueError(f"invalid source dependencies: {ref}")
+        if any(allowed_stages.index(by_ref[dep]["stage_id"]) > allowed_stages.index(row["stage_id"]) for dep in deps):
+            raise ValueError(f"source depends on a later checkpoint: {ref}")
+    pending = set(by_ref)
+    while pending:
+        ready = {ref for ref in pending if pending.isdisjoint(by_ref[ref]["dependencies"])}
+        if not ready:
+            raise ValueError("cyclic source dependencies")
+        pending -= ready
+    return by_ref, by_kind, copies
+
+
+def _validate_sources(metadata, docs, by_ref, by_kind):
+    config = metadata["configuration"]
+    research = docs["research"]
+    if research["content_type"] in ("factual", "mixed") and not docs.get("evidence", {}).get("claims"):
+        raise ValueError("exported factual project needs a populated evidence ledger")
+    if has_speech(docs["script"]) and "voice" not in docs:
+        raise ValueError("exported spoken script needs its voice source")
+    tasks = {row["task_id"]: row for key in ("outstanding_manual_tasks", "waived_manual_tasks") for row in metadata[key]}
+    for kind, doc in docs.items():
+        if doc.get("kind") != kind:
+            raise ValueError(f"source JSON kind mismatch: {kind}")
+        registered = {ref: by_ref[ref] for ref in by_kind[kind]["dependencies"]}
+        inputs = {row["kind"]: docs[row["kind"]] for row in registered.values() if row["kind"] in docs}
+        if kind in KINDS:
+            validate_creative(doc, inputs={key: value for key, value in inputs.items() if key in KINDS}, config=config)
+        else:
+            if kind == "render_qc":
+                inputs["post"] = docs["post"]
+            validate_production(doc, inputs, config, registered=registered, tasks=tasks, approving=True)
+
+
+def _media(docs, sources, copies, tasks):
+    inventory = []
+    entries = [(asset, "artifact_version") for asset in docs["post"]["assets"]]
+    if "render_qc" in docs:
+        entries.append(({**docs["render_qc"], "id": "supplied-render"}, "render_version"))
+    candidates = []
+    for asset, version_field in entries:
+        ref = asset.get(version_field)
+        permission = asset.get("redistribution", {})
+        if not ref:
+            reason, action = asset["status"], "Acquire or create this input and confirm its rights."
+        elif asset["rights"] != "cleared":
+            reason, action = f"video-use rights {asset['rights']}", "Clear video-use rights or replace this input."
+        elif permission.get("status") != "cleared":
+            reason = f"source-file redistribution {permission.get('status', 'undocumented')}"
+            action = "Use an authorized local copy or obtain redistribution permission."
+        else:
+            reason, action = "redistribution cleared", "Import the included copy in your editor."
+        task = tasks.get(asset.get("task_id"))
+        if task:
+            action = task["next_action"]
+        included = reason == "redistribution cleared"
+        candidates.append((asset, ref, included, reason, action))
+    # If multiple inventory entries reference the same bytes, honor the most restrictive record.
+    excluded = {ref for _, ref, included, _, _ in candidates if ref and not included}
+    included_media = {}
+    for asset, ref, included, reason, action in candidates:
+        if included and ref in excluded:
+            included = False
+            reason = "another use of this version limits redistribution"
+            action = "Resolve all rights records for this version or use an authorized local copy."
+        row = {"asset_id": asset["id"], "version": ref, "status": "included" if included else "excluded",
+               "reason": reason, "next_action": action}
+        if included:
+            relative = f"media/{ref}{sources[ref]['suffix']}"
+            copies[relative] = ref
+            included_media[ref] = row["path"] = relative
+        inventory.append(row)
+    referenced = {row["version"] for row in inventory}
+    for ref, source in sources.items():
+        if source["kind"] in ("media", "supplied-render") and ref not in referenced:
+            inventory.append({"asset_id": ref.split("@")[0], "version": ref, "status": "excluded",
+                              "reason": "registered without a production inventory entry",
+                              "next_action": "Add the asset and its rights to the approved inventory if needed."})
+    return inventory, included_media
+
+
+def _plan_views(plan, assets):
+    edit = [f"# Editing plan · {plan['id']}", "", f"Planned duration — {plan['duration_ms']} ms",
+            *[f"- {key.title()} — {plan[key]}" for key in ("pacing", "grade", "continuity")], ""]
+    for row in plan["edits"]:
+        edit.append(f"- {row['scene_id']} · {row['start_ms']}–{row['end_ms']} ms · "
+                    f"{', '.join(row['asset_ids'])} · " + " · ".join(
+                        row[key] for key in ("purpose", "cut", "motion", "overlay", "effects")))
+    sound = [f"# Sound cue sheet · {plan['id']}", "", plan["mix"], ""]
+    for row in plan["audio"]:
+        anchors = ", ".join(row["scene_ids"] + row["segment_ids"])
+        sound.append(f"- {row['id']} · {row['track']} · {row['start_ms']}–{row['end_ms']} ms · {anchors} · "
+                     f"{row.get('asset_id') or 'silence'} · {row['purpose']} · {row['source_requirement']} · {row['mix']}")
+    requirements = ["# Target asset requirements", ""]
+    for asset, uses in assets:
+        links = ", ".join(dict.fromkeys(anchor for use in uses for anchor in use["scene_ids"] + use["segment_ids"]))
+        requirements.append(f"- {asset['id']} · {asset['category']} · {asset['status']} · {links} — "
+                            f"{asset['requirements']} Source — {asset['source']}")
+    return {name: "\n".join(lines) + "\n" for name, lines in
+            (("editing.md", edit), ("sound.md", sound), ("assets.md", requirements))}
+
+
+def _readiness(docs, plans, tasks):
+    post, package, render = docs["post"], docs["package"], docs.get("render_qc")
+    checks = {row["id"]: row for row in package["qc"]}
+    editorial = {"editorial", "continuity"}
+    if docs["research"]["content_type"] in ("factual", "mixed"):
+        editorial.add("evidence")
+    if "voice" in docs:
+        editorial.add("voice")
+    result = {
+        "planning": "approved", "structure": "checked",
+        "editorial": {key: checks[key] for key in ("editorial", "evidence", "continuity", "voice")},
+        "pending_checks": sorted(key for key, row in checks.items() if row["status"] == "pending"),
+        "targets": {},
+    }
+    for target, item in package["targets"].items():
+        plan = plans[item["timeline_id"]]
+        track = plan["captions"]
+        assets = [asset for asset in post["assets"] if any(use["target"] == target for use in asset["uses"])]
+        inputs_ready = all(asset["status"] == "available" and asset["rights"] == "cleared" for asset in assets)
+        reasons = []
+        if not inputs_ready or checks["assets"]["status"] != "pass":
+            reasons.append("Asset availability or video-use rights await confirmation.")
+        if checks["rights"]["status"] != "pass" or not inputs_ready:
+            reasons.append("Rights review is outstanding.")
+        if tasks or item["manual_steps"]:
+            reasons.append("Manual production or review tasks remain.")
+        if item["guidance"]["status"] != "verified":
+            reasons.append("Current platform guidance awaits verification.")
+        if any(checks[key]["status"] != "pass" for key in editorial):
+            reasons.append("Applicable human editorial checks remain outstanding.")
+        reviewed = render is not None and render["target"] == target
+        if not reviewed:
+            reasons.append("Actual playback and audio review are outstanding.")
+        comparison = render_technical(render, item["export_settings"], plan["duration_ms"]) if reviewed else None
+        ready = bool(comparison and comparison["complete"] and not comparison["unresolved"])
+        if not ready:
+            reasons.append("Inspected technical observations for the target render are incomplete.")
+        render_checks = {row["id"]: row["status"] for row in render["checks"]} if reviewed else {}
+        if track["cues"] and (render_checks.get("sync") != "pass" or track["timing_basis"] != "measured"
+                              or track.get("verification") != "verified"):
+            reasons.append("Confirm final caption synchronization and the delivered subtitle timing.")
+        result["targets"][target] = {
+            "duration_ms": plan["duration_ms"], "inputs": "available" if inputs_ready else "pending",
+            "media_inspection": render_checks or {"playback": "pending", "sync": "pending", "audio": "pending"},
+            "render": "reviewed" if ready else "pending", "technical": comparison,
+            "publishing": "ready" if not reasons else "pending", "outstanding": reasons,
+        }
+    return result
+
+
+def _handoff(metadata, docs, views, readiness, media, tasks, timing):
+    post, package = docs["post"], docs["package"]
+    lines = [f"# {metadata['project_id']} production handoff", "", docs["research"]["premise"], "",
+             f"Mode — {metadata['mode']} · Targets — {', '.join(metadata['targets'])}", "",
+             f"Planning {readiness['planning']} · Structure {readiness['structure']}", ""]
+    if readiness["pending_checks"]:
+        lines.extend(["Pending package checks — " + ", ".join(readiness["pending_checks"]), ""])
+    if post.get("editor_handoff"):
+        lines.extend([post["editor_handoff"], ""])
+    for target in metadata["targets"]:
+        item = package["targets"][target]
+        state = readiness["targets"][target]
+        settings = item["export_settings"]
+        resolution = settings["resolution"]
+        lines.extend([f"## {target}", "",
+                      f"Planned edit — {state['duration_ms'] / 1000:g} s · Inputs {state['inputs']} · "
+                      f"Render {state['render']} · Publishing {state['publishing']}", "",
+                      f"1. Read the [approved script]({target}/script.md)."])
+        if "voice" in docs:
+            lines.append(f"   Record from the [clean narration]({target}/voice-clean.txt) with "
+                         f"[delivery direction]({target}/voice-expressive.txt).")
+        else:
+            lines.append("   Follow the shot and sound plan for this silent script.")
+        lines.append(f"2. Source the [required assets]({views[target]['assets.md']}) using the "
+                     f"[storyboard]({views[target]['storyboard.md']}).")
+        prompts = [f"[{kind} prompts]({views[target][kind + '-prompts.txt']})" for kind in ("image", "video")
+                   if kind + "-prompts.txt" in views[target]]
+        if prompts:
+            lines.append("   Use " + " and ".join(prompts) + " for applicable shots.")
+        lines.extend([f"3. Set up a {resolution['width']} × {resolution['height']} ({settings['aspect_ratio']}) "
+                      f"sequence at {settings['frame_rate']} fps. Import cleared inputs, build the "
+                      f"[edit]({views[target]['editing.md']}), then place and mix the "
+                      f"[sound cues]({views[target]['sound.md']})."])
+        basis = timing[target]["captions"]
+        if timing[target]["tracks_exported"]:
+            lines.append(f"4. Import the [{basis} SRT]({target}/captions-{basis}.srt) or "
+                         f"[WebVTT]({target}/captions-{basis}.vtt). Verify cue text and timing against final audio, "
+                         "then apply the planned styling in the editor.")
+        else:
+            lines.append("4. Follow the target caption plan in [post-production](post.md). No timed track was exported.")
+        lines.extend([f"5. Export at the sequence settings. Check playback, mix, synchronization and rights, then "
+                      f"follow the [publishing and upload checklist]({target}/publishing.md).", ""])
+        lines.extend(f"- {reason}" for reason in state["outstanding"])
+        if state["technical"]:
+            lines.extend(f"- Technical observation · {key} — {note}"
+                         for key, note in state["technical"]["mismatches"].items())
+        lines.append("")
+    lines.extend(["## Inputs and rights", "",
+                  "Inclusion requires recorded permission to redistribute the source file. "
+                  "Check the separate video-use rights before editing or uploading.", ""])
+    lines.extend(f"- {row['asset_id']} · {row['version'] or 'unregistered'} · {row['status']} · {row['reason']} — "
+                 f"{row['next_action']}" + (f" [{row['path']}]({row['path']})" if row.get("path") else "")
+                 for row in media)
+    lines.extend(["", "## Outstanding manual work", ""])
+    lines.extend([f"- {task['task_id']} · {task['effective_status']} — {task['next_action']}" for task in tasks]
+                 or ["None recorded in project state."])
+    lines.extend(["", "## Final QC", "", "Review [quality checks](qc.md) and the "
+                  "[production checklist](post.md) before upload."])
+    lines.extend(f"- {limit}" for limit in package["limitations"])
+    return "\n".join(lines) + "\n"
+
+
+def _derive(metadata, docs, sources, copies):
+    post, package = docs["post"], docs["package"]
+    render = docs.get("render_qc")
+    tasks = metadata["outstanding_manual_tasks"] + metadata["waived_manual_tasks"]
+    inventory, included_media = _media(docs, sources, copies, {task["task_id"]: task for task in tasks})
+    inventory.extend({"asset_id": ref.split("@")[0], "version": ref, "status": "excluded",
+                      "reason": "supplied render review is pending",
+                      "next_action": "Review the actual render for this target before distributing it."}
+                     for ref in metadata["pending_render_inputs"])
+    plans = {plan["id"]: plan for plan in post["timelines"]}
+    readiness = _readiness(docs, plans, tasks)
+    derived = {f"creative/{kind}.md": export_creative(docs[kind]) for kind in KINDS if kind in docs}
+    derived["post.md"] = _post_view(post)
+    derived["qc.md"] = "# Package quality checks\n\n" + "\n".join(
+        f"- {row['id']} · {row['status']} · {row['method']} — {row['note']}" +
+        (f" Review — {row['reviewer']} · {row['observed_at']} · {row['evidence']}" if
+         row["status"] == "pass" and row["method"] == "human" else "") for row in package["qc"]
+    ) + "\n\n## Delivery readiness\n\n" + "\n".join(
+        f"- {target} · Planning {readiness['planning']} · Inputs {row['inputs']} · "
+        f"Render {row['render']} · Publishing {row['publishing']}\n"
+        + "\n".join(f"  - {reason}" for reason in row["outstanding"])
+        for target, row in readiness["targets"].items()
+    ) + "\n"
+    timing, derivatives, views, shared = {}, {}, {}, {}
+    for target in metadata["targets"]:
+        item = package["targets"][target]
+        derived[f"{target}/publishing.json"] = _json(item)
+        derived[f"{target}/publishing.md"] = _publishing_view(item)
+        plan = plans[item["timeline_id"]]
+        track = plan["captions"]
+        timing[target] = {**_timing(track), "tracks_exported": bool(track["enabled"] and track["cues"])}
+        if timing[target]["tracks_exported"]:
+            for suffix in ("srt", "vtt"):
+                derived[f"{target}/captions-{track['timing_basis']}.{suffix}"] = caption_text(track, suffix)
+        script = docs["script"]
+        variant = script.get("variants", {}).get(target, {})
+        target_fields = ("segments", "timing_basis", "speech_timing", "selected_hook", "hook_realization",
+                         "reason", "runtime_intent", "rhythm_intent", "cta")
+        view = {**script, **{key: variant[key] for key in target_fields if key in variant}, "variants": {}}
+        if variant and "runtime_intent" not in variant:
+            view.pop("runtime_intent", None)
+        derived[f"{target}/script.md"] = export_creative(view)
+        if "voice" in docs:
+            voice, derivatives[target] = _voice_target(docs["voice"], target)
+            for format_name in ("clean", "expressive", "voice-design", "audition", "provider"):
+                derived[f"{target}/voice-{format_name}.txt"] = export_creative(voice, format_name)
+        board = docs["storyboard"]
+        board_view = {**board, **board.get("variants", {}).get(target, {}), "variants": {}}
+        target_assets = [(asset, [use for use in asset["uses"] if use["target"] == target])
+                         for asset in post["assets"]]
+        handoff = _plan_views(plan, [(asset, uses) for asset, uses in target_assets if uses])
+        handoff["storyboard.md"] = export_creative(board_view)
+        for kind in ("image", "video"):
+            if any(scene.get(f"{kind}_prompt") for scene in board_view["scenes"]):
+                handoff[f"{kind}-prompts.txt"] = export_creative(board_view, f"{kind}-prompts")
+        views[target] = {}
+        for name, contents in handoff.items():
+            relative = shared.setdefault((name, contents), f"{target}/{name}")
+            views[target][name] = relative
+            derived[relative] = contents
+    limitations = list(package["limitations"])
+    if any(state["render"] == "pending" for state in readiness["targets"].values()):
+        limitations.append("Rendered-video readiness has not been established for every selected target.")
+    if any(row["status"] == "excluded" for row in inventory):
+        limitations.append("Some inputs are excluded or still needed. See the handoff's inputs and rights section.")
+    derived["readme.md"] = _handoff(metadata, docs, views, readiness, inventory, tasks, timing)
+    return derived, {
+        "limitations": limitations, "timing": timing, "voice_derivatives": derivatives,
+        "included_media": included_media, "media_inventory": inventory, "target_views": views,
+        "readiness": readiness, "render_target": render["target"] if render else None,
+    }
+
+
+def _project_documents(project, report, sources, by_kind):
+    source_paths = {row["ref"]: project._artifact_path(row["relative_path"]) for row in report["artifacts"]
+                    if row["ref"] in sources}
+    docs = {}
+    for kind, row in by_kind.items():
+        path = source_paths[row["ref"]]
+        payload = path.read_bytes()
+        if hashlib.sha256(payload).hexdigest() != row["sha256"]:
+            raise ValueError(f"source changed while reading: {row['ref']}")
+        docs[kind] = json.loads(payload)
+    return source_paths, docs
+
+
+def export_package(project, destination):
+    report = project.status(validate=True)
+    metadata = _project_metadata(report)
+    sources, by_kind, copies = _sources(metadata)
+    source_paths, docs = _project_documents(project, report, sources, by_kind)
+    derived, summary = _derive(metadata, docs, sources, copies)
     raw = Path(destination)
     if ".." in raw.parts:
         raise ValueError("output path cannot use traversal")
@@ -154,7 +524,7 @@ def export_package(project, destination):
     made_directories = []
     made_files = []
 
-    def output(relative, content=None, *, source=None, expected=None):
+    def output(relative, data=None, *, source=None):
         path = _safe_path(root, relative)
         for parent in reversed(path.parents):
             if parent != root and parent.is_relative_to(root) and not parent.exists():
@@ -166,88 +536,18 @@ def export_package(project, destination):
                 with source.open("rb") as original:
                     shutil.copyfileobj(original, stream)
             else:
-                stream.write(content.encode("utf-8"))
+                stream.write(data.encode("utf-8"))
         digest = _digest(path)
-        if expected and digest != expected:
+        if source and digest != sources[copies[relative]]["sha256"]:
             raise ValueError(f"source changed during export: {relative}")
         files[relative] = {"sha256": digest, "bytes": path.stat().st_size}
-        return relative
 
     try:
-        for ref, row in artifacts.items():
-            kind = row["kind"]
-            if kind == "brief":
-                output(f"creative/brief-{ref}{source_paths[ref].suffix}", source=source_paths[ref], expected=row["sha256"])
-            elif kind in KINDS:
-                output(f"creative/{kind}.json", source=source_paths[ref], expected=row["sha256"])
-                output(f"creative/{kind}.md", export_creative(documents[kind]))
-        for kind in ("post", "package"):
-            ref = document_refs[kind]
-            output(f"{kind}.json", source=source_paths[ref], expected=artifacts[ref]["sha256"])
-        output("post.md", _post_view(post))
-        output("qc.md", "# Package quality checks\n\n" + "\n".join(
-            f"- {row['id']} · {row['status']} · {row['method']} — {row['note']}" for row in package["qc"]
-        ) + "\n")
-        included_media = {}
-        for asset in post["assets"]:
-            ref = asset.get("artifact_version")
-            if ref and asset["rights"] == "cleared" and ref not in included_media:
-                included_media[ref] = output(f"media/{ref}{source_paths[ref].suffix}", source=source_paths[ref],
-                                             expected=artifacts[ref]["sha256"])
-        if qc_ready:
-            render = documents["render_qc"]
-            ref = render["render_version"]
-            review_ref = document_refs["render_qc"]
-            output("render-qc.json", source=source_paths[review_ref], expected=artifacts[review_ref]["sha256"])
-            included_media[ref] = output(f"media/{ref}{source_paths[ref].suffix}", source=source_paths[ref],
-                                         expected=artifacts[ref]["sha256"])
-        timing, derivatives = {}, {}
-        plans = {timeline["id"]: timeline for timeline in post["timelines"]}
-        for target in targets:
-            item = package["targets"][target]
-            output(f"{target}/publishing.json", _json(item))
-            output(f"{target}/publishing.md", _publishing_view(item))
-            track = plans[item["timeline_id"]]["captions"]
-            timing[target] = _timing(track)
-            if track["enabled"] and track["cues"]:
-                for suffix in ("srt", "vtt"):
-                    output(f"{target}/captions-{track['timing_basis']}.{suffix}", caption_text(track, suffix))
-            script = documents["script"]
-            variant = script.get("variants", {}).get(target, {})
-            target_fields = ("segments", "timing_basis", "speech_timing", "selected_hook", "hook_realization",
-                             "reason", "runtime_intent", "rhythm_intent", "cta")
-            view = {**script, **{key: variant[key] for key in target_fields if key in variant}, "variants": {}}
-            if variant and "runtime_intent" not in variant:
-                view.pop("runtime_intent", None)
-            output(f"{target}/script.md", export_creative(view))
-            if "voice" in documents:
-                voice, derivatives[target] = _voice_target(documents["voice"], target)
-                for format_name in ("clean", "expressive", "voice-design", "audition", "provider"):
-                    output(f"{target}/voice-{format_name}.txt", export_creative(voice, format_name))
-        tasks = report["open_manual_tasks"]
-        limitations = list(package["limitations"])
-        if not qc_ready:
-            limitations.append("Rendered-video readiness has not been established.")
-        if any(asset["status"] != "available" or asset["rights"] != "cleared" for asset in post["assets"]):
-            limitations.append("Some inputs are planned, missing or await rights clearance. See post.md.")
-        summary = (f"# {report['project_id']} production handoff\n\nMode — {mode}\n\n"
-                   f"Targets — {', '.join(targets)}\n\n"
-                   "See post.md, qc.md, the creative folder and each target's publishing guide.\n\n"
-                   "## Limitations\n\n" + "\n".join(f"- {text}" for text in limitations)
-                   + "\n\n## Outstanding manual work\n\n"
-                   + ("\n".join(f"- {task['task_id']} — {task['next_action']}" for task in tasks) if tasks else "None recorded.")
-                   + "\n")
-        output("readme.md", summary)
-        manifest = {
-            "format_version": FORMAT_VERSION, "project_id": report["project_id"], "mode": mode, "targets": targets,
-            "project_revision": report["revision"], "snapshot_id": report["snapshot_id"],
-            "source_artifacts": [{"ref": ref, "kind": row["kind"], "sha256": row["sha256"]}
-                                 for ref, row in sorted(artifacts.items())],
-            "files": dict(files), "outstanding_manual_tasks": tasks, "limitations": limitations,
-            "timing": timing, "voice_derivatives": derivatives, "included_media": included_media,
-            "render_qc": report["stages"]["render_qc"]["status"],
-            "render_target": documents["render_qc"]["target"] if qc_ready else None,
-        }
+        for relative, ref in copies.items():
+            output(relative, source=source_paths[ref])
+        for relative, data in derived.items():
+            output(relative, data)
+        manifest = {**metadata, **summary, "files": dict(files)}
         output("manifest.json", _json(manifest))
         return manifest
     except Exception:
@@ -259,63 +559,84 @@ def export_package(project, destination):
         raise
 
 
-def validate_manifest(root):
-    root = Path(root).absolute()
-    manifest_path = _safe_path(root, "manifest.json")
-    manifest = load_json(manifest_path)
-    if (type(manifest.get("format_version")) is not int or manifest["format_version"] != FORMAT_VERSION
-            or not isinstance(manifest.get("files"), dict)):
-        raise ValueError("unsupported package manifest")
-    expected = set(manifest["files"])
-    if "manifest.json" in expected or not {"readme.md", "post.json", "package.json", "qc.md"} <= expected:
-        raise ValueError("package inventory is incomplete")
-    for relative, record in manifest["files"].items():
-        path = _safe_path(root, relative)
-        if (not isinstance(record, dict) or type(record.get("bytes")) is not int or not path.is_file()
-                or path.stat().st_size != record["bytes"] or _digest(path) != record.get("sha256")):
-            raise ValueError(f"missing or modified package file: {relative}")
-    actual = {path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file() or path.is_symlink()}
-    if actual != expected | {"manifest.json"}:
-        raise ValueError("unexpected package files")
-    post = json.loads(_safe_path(root, "post.json").read_text(encoding="utf-8"))
-    package = json.loads(_safe_path(root, "package.json").read_text(encoding="utf-8"))
+def _validate_metadata(manifest):
+    config = manifest["configuration"]
     selected = manifest["targets"]
     if (not isinstance(selected, list) or not selected or any(not isinstance(target, str) for target in selected)
-            or len(set(selected)) != len(selected) or not set(selected) <= TARGETS):
-        raise ValueError("invalid selected platforms in package manifest")
-    targets = set(selected)
-    if targets != set(post["targets"]) or targets != set(package["targets"]) or targets != set(manifest["timing"]):
-        raise ValueError("manifest platform coverage differs from approved package views")
-    plans = {plan["id"]: plan for plan in post["timelines"]}
-    for target in targets:
-        item = package["targets"][target]
-        required = {f"{target}/{name}" for name in ("publishing.json", "publishing.md", "script.md")}
-        track = plans[item["timeline_id"]]["captions"]
-        if manifest["timing"][target] != _timing(track):
-            raise ValueError(f"manifest timing differs from the caption plan for {target}")
-        if track["enabled"] and track["cues"]:
-            required.update(f"{target}/captions-{track['timing_basis']}.{suffix}" for suffix in ("srt", "vtt"))
-        if not required <= expected or json.loads(
-            _safe_path(root, f"{target}/publishing.json").read_text(encoding="utf-8")
-        ) != item:
-            raise ValueError(f"missing or inconsistent target views for {target}")
-        if track["enabled"] and track["cues"]:
-            for suffix in ("srt", "vtt"):
-                relative = f"{target}/captions-{track['timing_basis']}.{suffix}"
-                if _safe_path(root, relative).read_text(encoding="utf-8") != caption_text(track, suffix):
-                    raise ValueError(f"caption export differs from source: {relative}")
-    sources = {row["ref"]: row["sha256"] for row in manifest["source_artifacts"]}
-    for kind, relative in (("post", "post.json"), ("package", "package.json")):
-        matches = [row["sha256"] for row in manifest["source_artifacts"] if row["kind"] == kind]
-        if matches != [manifest["files"][relative]["sha256"]]:
-            raise ValueError(f"{kind} source hash differs from the manifest inventory")
-    for ref, relative in manifest["included_media"].items():
-        if relative not in expected or sources.get(ref) != manifest["files"][relative]["sha256"]:
-            raise ValueError("exported media differs from its registered source hash")
-    if manifest["render_qc"] == "approved":
-        review = json.loads(_safe_path(root, "render-qc.json").read_text(encoding="utf-8"))
-        if review.get("target") not in targets or review["target"] != manifest["render_target"] or (
-            review.get("render_version") not in manifest["included_media"]
-        ):
-            raise ValueError("supplied render manifest scope differs from its review")
+            or len(set(selected)) != len(selected) or not set(selected) <= TARGETS
+            or selected != config["platform"]["targets"]):
+        raise ValueError("manifest platform coverage differs from configuration")
+    mode = manifest["mode"]
+    status = manifest["render_qc"]
+    if (mode != config["production"]["mode"] or mode not in ("blueprint", "assisted", "full")
+            or (mode != "full" and status != "inapplicable")
+            or (mode == "full" and status not in ("approved", "pending_artifact", "pending_review", "stale",
+                                                   "rejected", "changes_requested", "blocked"))):
+        raise ValueError("manifest mode or render review status is inconsistent")
+    if (not isinstance(manifest["project_id"], str) or not REF.fullmatch(manifest["project_id"] + "@1")
+            or any(type(manifest[key]) is not int or manifest[key] < 1 for key in ("project_revision", "snapshot_id"))):
+        raise ValueError("invalid project snapshot identifiers")
+    task_ids = set()
+    previews = manifest["pending_render_inputs"]
+    if (not isinstance(previews, list) or any(not isinstance(ref, str) or not REF.fullmatch(ref) for ref in previews)
+            or len(previews) != len(set(previews)) or (previews and (mode != "full" or status == "approved"))):
+        raise ValueError("invalid pending render inputs")
+    for field, statuses in (("outstanding_manual_tasks", ("open", "output_invalid")),
+                            ("waived_manual_tasks", ("waived",))):
+        if not isinstance(manifest[field], list):
+            raise ValueError("manifest tasks must be arrays")
+        for task in manifest[field]:
+            if (not isinstance(task, dict) or task.get("effective_status") not in statuses
+                    or task.get("stage_id") not in (*PACKAGE_STAGES, "render_qc")
+                    or any(not isinstance(task.get(key), str) or not task[key].strip()
+                           for key in ("task_id", "next_action"))
+                    or task["task_id"] in task_ids):
+                raise ValueError("invalid or duplicate manifest task")
+            task_ids.add(task["task_id"])
+
+
+def validate_manifest(root):
+    """Validate an offline package against the sources and context carried with it."""
+    root = Path(root).absolute()
+    manifest = load_json(_safe_path(root, "manifest.json"))
+    if type(manifest.get("format_version")) is not int or manifest["format_version"] != FORMAT_VERSION:
+        raise ValueError("unsupported package manifest version; regenerate from the approved project")
+    try:
+        _validate_metadata(manifest)
+        sources, by_kind, copies = _sources(manifest)
+        files = manifest["files"]
+        if not isinstance(files, dict):
+            raise ValueError("invalid package inventory")
+        for relative, record in files.items():
+            path = _safe_path(root, relative)
+            if (not isinstance(record, dict) or set(record) != {"bytes", "sha256"}
+                    or type(record["bytes"]) is not int or not path.is_file()
+                    or path.stat().st_size != record["bytes"] or _digest(path) != record["sha256"]):
+                raise ValueError(f"missing or modified package file: {relative}")
+        actual = {path.relative_to(root).as_posix() for path in root.rglob("*")
+                  if path.is_file() or path.is_symlink()}
+        if "manifest.json" in files or actual != files.keys() | {"manifest.json"}:
+            raise ValueError("unexpected package files")
+        docs = {}
+        for relative, ref in copies.items():
+            kind = sources[ref]["kind"]
+            if files.get(relative, {}).get("sha256") != sources[ref]["sha256"]:
+                raise ValueError(f"missing or inconsistent authoritative source: {relative}")
+            if kind in by_kind:
+                docs[kind] = load_json(_safe_path(root, relative))
+        _validate_sources(manifest, docs, sources, by_kind)
+        derived, summary = _derive(manifest, docs, sources, copies)
+        if files.keys() != copies.keys() | derived.keys():
+            raise ValueError("required package file inventory differs from source")
+        for relative, ref in copies.items():
+            if files[relative]["sha256"] != sources[ref]["sha256"]:
+                raise ValueError(f"exported media differs from its registered source hash: {relative}")
+        for relative, text in derived.items():
+            if files[relative]["sha256"] != hashlib.sha256(text.encode("utf-8")).hexdigest():
+                raise ValueError(f"derived export differs from source: {relative}")
+        for key, value in summary.items():
+            if manifest.get(key) != value:
+                raise ValueError(f"manifest {key} differs from authoritative sources")
+    except (KeyError, TypeError, AttributeError, OverflowError) as error:
+        raise ValueError(f"malformed package records: {error}") from error
     return manifest

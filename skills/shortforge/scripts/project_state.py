@@ -452,14 +452,20 @@ class Project:
             "unregistered_files": unregistered,
         }
         report["production_errors"] = {}
+        report["render_technical"] = None
         if creative_revision is not None:
             for stage in PRODUCTION:
-                if stages[stage]["status"] != "approved":
+                approved = stages[stage]["status"] == "approved"
+                preview = stage == "render_qc" and stages[stage]["status"] == "pending_review"
+                if not (approved or preview):
                     continue
                 try:
-                    self._check_production_gate(stage, report)
+                    comparison = self._check_production_gate(stage, report, approving=approved)
+                    if stage == "render_qc":
+                        report["render_technical"] = comparison
                 except StateError as error:
-                    stages[stage]["status"] = stages[stage]["review_status"] = "stale"
+                    if approved:
+                        stages[stage]["status"] = stages[stage]["review_status"] = "stale"
                     report["production_errors"][stage] = str(error)
         return report
 
@@ -593,20 +599,24 @@ class Project:
                     "voice" in upstream and script_ref not in upstream["voice"]["dependencies"]
                 ):
                     raise ValueError("post, storyboard and voice must use the same exact script")
+            if kind == "render_qc" and "package" in upstream:
+                post = next(artifacts[ref] for ref in upstream["package"]["dependencies"]
+                            if artifacts[ref]["kind"] == "post")
+                inputs["post"] = load_json(self._artifact_path(post["relative_path"]))
             tasks = {task["task_id"]: task for task in report["manual_tasks"]}
-            validate_production(document, inputs, report["configuration"]["base"], registered=registered,
-                                tasks=tasks, approving=approving)
-        except (ValueError, KeyError, TypeError, OSError) as error:
+            return validate_production(document, inputs, report["configuration"]["base"], registered=registered,
+                                       tasks=tasks, approving=approving)
+        except (ValueError, KeyError, TypeError, OSError, StopIteration) as error:
             raise StateError(f"production {kind}: {error}") from error
 
-    def _check_production_gate(self, stage, report):
+    def _check_production_gate(self, stage, report, *, approving=True):
         reviewed = report["stages"][stage]["artifact_versions"]
         documents = [row for row in report["artifacts"] if row["kind"] == stage and row["ref"] in reviewed]
         if len(documents) != 1:
             raise StateError(f"review one structured production {stage} artifact")
         row = documents[0]
-        self._check_production_artifact(self._artifact_path(row["relative_path"]), stage, row["dependencies"],
-                                        row["configuration_dependencies"], report, approving=True)
+        return self._check_production_artifact(self._artifact_path(row["relative_path"]), stage, row["dependencies"],
+                                               row["configuration_dependencies"], report, approving=approving)
 
     def record(self, expected, artifact_id, kind, stage, source, depends=(), domains=()):
         _id(artifact_id, "artifact ID")

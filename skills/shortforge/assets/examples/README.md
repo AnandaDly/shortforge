@@ -1,6 +1,6 @@
 # Blueprint production examples
 
-These original sample artifacts are for offline structural tests and editorial exercises. The creative records describe planned shots and performances. Each example also contains a complete Blueprint post plan and publishing package. The records describe planned production with estimated timings. Actual media and playback are separate checkpoints.
+These original sample artifacts are for offline structural tests and editorial exercises. The creative records describe planned shots and performances. Each example also contains a complete Blueprint post plan and publishing package with estimated timings. The bundled planning passes and automated gate approvals use synthetic test records. Human editorial QC, media production and actual playback remain separate activities.
 
 | Example | Creative handoff |
 | --- | --- |
