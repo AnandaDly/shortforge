@@ -1,0 +1,32 @@
+name: ShortForge checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        python: ['3.11', '3.15']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run offline tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate bundle and representative configuration
+        run: |
+          python skills/shortforge/scripts/validate.py skill
+          python skills/shortforge/scripts/validate.py profile skills/shortforge/assets/profile-example.json
+          python skills/shortforge/scripts/validate.py resolve --channel skills/shortforge/assets/profile-example.json --platform tiktok
+      - name: Reproduce and validate a Blueprint package
+        run: python tools/reproduce_blueprint.py stickman-explainer --output .shortforge-ci-demo

@@ -1,6 +1,6 @@
 # ShortForge v0.1 Creative Studio implementation plan
 
-**Status** · Milestones 1–3 approved. Milestone 4 approved subject to targeted release-readiness fixes. Milestone 5 remains gated.
+**Status** · Milestones 1–4 approved for continued development. Milestone 5 authorized for evaluation, portability and release preparation. License selection and public release require a separate maintainer decision.
 
 **Goal** · Deliver the Blueprint workflow, Assisted asset handling and editor handoff, and limited Full Production QC intake in a portable, resumable Agent Skill.
 
@@ -61,4 +61,4 @@ Proceed in order. For deterministic behavior, add a failing check, implement the
 - **Offline workflow and verification** coexist through supplied evidence, documented access limits, and manual fallbacks. Network verification may still be needed for current claims or platform requirements. The host model session is a separate prerequisite.
 - **Automation and v0.1 scope** are reconciled by mode. Blueprint is complete, Assisted depends on available authorized capabilities, and Full Production remains partial until the automated pipeline is implemented and verified.
 
-Present Milestone 4 for independent review before starting Milestone 5.
+Present the Milestone 5 changes and actual verification evidence for independent review. Do not tag or publish before the maintainer resolves the remaining release gates. [Verification report](RELEASE_VERIFICATION.md)

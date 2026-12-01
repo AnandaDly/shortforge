@@ -42,6 +42,8 @@ Plan complete Blueprint scenarios for science documentary, stickman educational 
 
 ## Verification status
 
+Use the [evaluation guide](EVALUATION.md) for reproducible host smoke tests, cross-agent resume, paired creative prompts, and editor checks. The [release verification report](RELEASE_VERIFICATION.md) records executed checks and blockers. The hosted matrix is configured for Python 3.11 and 3.15 on Windows, macOS and Linux.
+
 ### Creative live evaluation scenarios
 
 For each scenario, run two fresh sessions on the same client and model. Give both the same brief, source files and time budget. Invoke ShortForge in the assisted session. Use a separate workspace with the same inputs and no installed ShortForge bundle for the plain prompt. Give both the same deliverable request. Record the exact prompts, settings, client and model, full responses, and rubric evidence. Where possible, score anonymized outputs in randomized order before identifying the sessions. Static examples and CLI tests verify the structured contracts. Score live creative quality only from actual agent output.

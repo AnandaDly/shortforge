@@ -10,84 +10,40 @@ import unittest
 from test_configuration import BUNDLE
 from configuration import load_json, resolve
 from production import caption_text, platform_settings, render_technical, validate_production
-from production_export import _voice_target, export_package, validate_manifest, validate_project_package
+from production_export import _readiness, _voice_target, export_package, validate_manifest, validate_project_package
 from project_state import Project, StateError
-
-
-EXAMPLES = BUNDLE / "assets" / "examples"
-
-
-def fixture(name):
-    directory = EXAMPLES / name
-    docs = {path.stem: load_json(path) for path in directory.glob("*.json")}
-    return directory, docs, resolve(video=docs.pop("video", None))
-
-
-class GuidedProject:
-    def __init__(self, directory, name, mode="blueprint"):
-        self.workspace = Path(directory)
-        self.example, self.docs, _ = fixture(name)
-        video = self.workspace / "settings.json"
-        overrides = self.example / "video.json"
-        settings = load_json(overrides) if overrides.is_file() else {"config": {}}
-        settings["config"]["production"] = {"mode": mode}
-        video.write_text(json.dumps(settings), encoding="utf-8")
-        self.project = Project(directory, "demo")
-        self.project.initialize(0, video=video)
-        source = self.workspace / "brief.txt"
-        source.write_text("Synthetic reviewer fixture for the selected story.", encoding="utf-8")
-        self.record("brief", source=source)
-        self.approve("brief", "brief")
-        self.record("research", deps=["brief@1"], domains=["content", "audience"])
-        research = ["research"]
-        if "evidence" in self.docs:
-            self.record("evidence", "research")
-            research.append("evidence")
-        else:
-            self.project.decide(self.revision, "research", "skip", ["research@1"], "Fixture reviewer",
-                                confirmed=True, reason="Non-factual premise", scope="evidence")
-        self.approve("research", *research)
-        self.record("script", deps=[f"{name}@1" for name in research],
-                    domains=["content", "audience", "editing", "platform", "voice"])
-        self.approve("script", "script")
-        self.record("direction", domains=["visual"])
-        self.approve("direction", "direction")
-        storyboard = ["script@1", "direction@1"]
-        approved = ["storyboard", "voice"]
-        if "continuity" in self.docs:
-            self.record("continuity", "storyboard", domains=["visual"])
-            approved.append("continuity")
-            storyboard.append("continuity@1")
-        self.record("storyboard", deps=storyboard, domains=["editing", "platform", "visual"])
-        self.record("voice", "storyboard", deps=["script@1"], domains=["voice"])
-        self.approve("storyboard", *approved)
-
-    @property
-    def revision(self):
-        return self.project.status()["revision"]
-
-    def record(self, kind, stage=None, *, deps=(), domains=(), source=None, id_=None):
-        self.project.record(self.revision, id_ or kind, kind, stage or kind, source or self.example / f"{kind}.json",
-                            deps, [f"{domain}@1" for domain in domains])
-
-    def approve(self, stage, *ids):
-        self.project.decide(self.revision, stage, "approve", [f"{id_}@1" for id_ in ids],
-                            "Fixture reviewer", confirmed=True)
-
-    def post(self, *, source=None, media=()):
-        self.record("post", source=source, deps=["script@1", "storyboard@1", "voice@1", *media],
-                    domains=["audio", "captions", "editing", "platform", "production", "visual"])
-
-    def package(self, source=None):
-        self.record("package", source=source, deps=["post@1"], domains=["captions", "editing", "platform", "visual"])
-
-    def save(self, name, record):
-        path = self.workspace / f"{name}.json"
-        path.write_text(json.dumps(record), encoding="utf-8")
-        return path
+from tools.reproduce_blueprint import GuidedProject, fixture
 
 
 class ProductionTests(unittest.TestCase):
+    def test_optional_and_waived_tasks_do_not_block_otherwise_ready_target(self):
+        _, docs, _ = fixture("horror-storytelling")
+        item = docs["package"]["targets"]["youtube-shorts"]
+        item["manual_steps"] = []
+        for row in docs["package"]["qc"]:
+            row["status"] = "pass"
+        for asset in docs["post"]["assets"]:
+            asset.update(status="available", rights="cleared")
+        plan = docs["post"]["timelines"][0]
+        plan["captions"].update(timing_basis="measured", verification="verified")
+        docs["render_qc"] = {
+            "target": "youtube-shorts",
+            "technical": {"method": "inspected", "width": 1080, "height": 1920, "frame_rate": 30,
+                          "duration_ms": plan["duration_ms"]},
+            "checks": [{"id": key, "status": "pass"} for key in ("playback", "sync", "audio")],
+        }
+        plans = {plan["id"]: plan}
+        tasks = [{"blocking": False, "effective_status": "open"},
+                 {"blocking": True, "effective_status": "waived"}]
+        def publishing():
+            return _readiness(docs, plans, tasks)["targets"]["youtube-shorts"]["publishing"]
+        self.assertEqual(publishing(), "ready")
+        tasks.append({"blocking": True, "effective_status": "open"})
+        self.assertEqual(publishing(), "pending")
+        tasks.pop()
+        docs["post"]["assets"][0]["rights"] = "unknown"
+        self.assertEqual(publishing(), "pending")
+
     def test_release_readiness_requires_planning_but_not_media(self):
         _, docs, config = fixture("horror-storytelling")
         package = docs["package"]

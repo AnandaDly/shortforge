@@ -316,6 +316,8 @@ def _readiness(docs, plans, tasks):
         editorial.add("evidence")
     if "voice" in docs:
         editorial.add("voice")
+    blocking_work = any(task.get("blocking") and task["effective_status"] in ("open", "output_invalid")
+                        for task in tasks)
     result = {
         "planning": "approved", "structure": "checked",
         "editorial": {key: checks[key] for key in ("editorial", "evidence", "continuity", "voice")},
@@ -332,8 +334,8 @@ def _readiness(docs, plans, tasks):
             reasons.append("Asset availability or video-use rights await confirmation.")
         if checks["rights"]["status"] != "pass" or not inputs_ready:
             reasons.append("Rights review is outstanding.")
-        if tasks or item["manual_steps"]:
-            reasons.append("Manual production or review tasks remain.")
+        if blocking_work or item["manual_steps"]:
+            reasons.append("Required manual production or review work remains.")
         if item["guidance"]["status"] != "verified":
             reasons.append("Current platform guidance awaits verification.")
         if any(checks[key]["status"] != "pass" for key in editorial):

@@ -16,4 +16,18 @@ Each companion is derived from the JSON in its folder. The script includes hook 
 | Stickman explainer | Original vector layers and dry foley, a distinct 12-second TikTok cut and captions alongside the YouTube version. [Post plan](stickman-explainer/post.json) · [Publishing](stickman-explainer/package.json) |
 | Horror storytelling | A fictional premise, closed-door continuity, dialogue, a deliberate silence cue and a restrained grade. [Post plan](horror-storytelling/post.json) · [Publishing](horror-storytelling/package.json) |
 
-Apply the example's `video.json` if present. Follow the production contract to register the real input versions and review work, or run the repository's production tests to reproduce the offline approval and export exercise. [Production artifact contract](../../references/production-contract.md)
+## Reproduce the examples
+
+Start with the [science brief](science-documentary/BRIEF.md), [stickman brief](stickman-explainer/BRIEF.md), or [horror brief](horror-storytelling/BRIEF.md). Science and stickman use the settings in their `video.json`. Horror uses default settings with a YouTube Shorts target and a 19.5-second planned edit. Each follows brief → research and evidence or a fiction waiver → script → direction → storyboard and applicable voice → post → package.
+
+From a repository checkout, use fresh output directories. Run the same command with any of the three example names.
+
+```text
+python tools/reproduce_blueprint.py science-documentary --output "science demo"
+python tools/reproduce_blueprint.py stickman-explainer --output "stickman demo"
+python tools/reproduce_blueprint.py horror-storytelling --output "horror demo"
+python skills/shortforge/scripts/validate.py package --manifest "science demo/handoff"
+python skills/shortforge/scripts/validate.py package --workspace "science demo" --project demo --manifest "science demo/handoff"
+```
+
+The tool writes the resolved base settings to `resolved.json` and checks the export both offline and against the fixture project. Open `handoff/readme.md` for the production plan and links to estimated SRT and WebVTT tracks and platform publishing guidance. For your own project, approve real inputs through the workflow after review. The fixture approvals are synthetic. Sample timings, account-specific guidance and playback require review before production or upload. [Production contract](../../references/production-contract.md)

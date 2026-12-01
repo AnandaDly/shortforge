@@ -1,137 +1,86 @@
-# ShortForge
+# ShortForge v0.1 Creative Studio
 
-ShortForge is a portable Agent Skill for short-form video production on YouTube Shorts, Instagram Reels, and TikTok. It provides creative routing, conversational onboarding, channel configuration, and durable local project workflows. [Implementation plan](docs/09_IMPLEMENTATION_PLAN.md)
+ShortForge helps creators and production collaborators plan short videos for YouTube Shorts, Instagram Reels, and TikTok. Use it in **Codex** or **Claude Code** to explore a niche, draft a single deliverable, or take a video from idea to an approved, portable production handoff.
 
-## Install
+The skill covers strategy, evidence and research, hooks, scripts, creative direction from references, storyboards, visual prompts, character continuity, voice direction and manual ElevenLabs handoffs, sound, editing, captions, and publishing copy. Python 3.11 or newer runs the local CLI with its standard library. The workflow can plan and validate a Blueprint without provider credentials. The agent host may need its own connection.
 
-Use Python 3.11 or newer for the local configuration tools. From this repository, run one of the following commands for the host you use. Start with a fresh install directory.
+## Install and start
 
-| Host | PowerShell | macOS or Linux shell |
-| --- | --- | --- |
-| Codex | `python -c "import shutil; shutil.copytree('skills/shortforge', '.agents/skills/shortforge')"` | `python3 -c "import shutil; shutil.copytree('skills/shortforge', '.agents/skills/shortforge')"` |
-| Claude Code | `python -c "import shutil; shutil.copytree('skills/shortforge', '.claude/skills/shortforge')"` | `python3 -c "import shutil; shutil.copytree('skills/shortforge', '.claude/skills/shortforge')"` |
+1. Run `python --version` on Windows or `python3 --version` on macOS or Linux. Use that command everywhere below.
+2. From a ShortForge checkout, copy the entire `skills/shortforge` folder into the target project's skill directory.
 
-Open a session from the repository root. Invoke `$shortforge` in Codex or `/shortforge` in Claude Code. If the skill does not appear, start a fresh session after installing.
+   | Host | Existing project | Personal reuse |
+   | --- | --- | --- |
+   | Codex | `<project>/.agents/skills/shortforge` | `~/.agents/skills/shortforge` |
+   | Claude Code | `<project>/.claude/skills/shortforge` | `~/.claude/skills/shortforge` |
+
+   Run this from the ShortForge checkout, replacing the destination string with the full path from the table. The command refuses an existing destination and omits Python caches.
+
+   ```text
+   python -c "import shutil,sys; from pathlib import Path; shutil.copytree('skills/shortforge', Path(sys.argv[1]).expanduser(), ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))" "PATH TO PROJECT/.agents/skills/shortforge"
+   ```
+
+3. Validate the copy from the target project directory. In Claude Code substitute `.claude` for `.agents`. For a personal copy, use the full installed path.
+
+   ```text
+   python .agents/skills/shortforge/scripts/validate.py skill
+   ```
+
+4. Start a fresh session from the project root. Type `$shortforge` in Codex or `/shortforge` in Claude Code. Claude Code may ask you to trust the workspace. Keep one active copy per host for a given workspace. [Codex skill discovery](https://learn.chatgpt.com/docs/build-skills) · [Claude Code skill discovery](https://code.claude.com/docs/en/skills)
+
+**Update or remove.** Close the session and move the installed `shortforge` directory to a backup outside all discovery directories. Install a fresh copy to update, or leave the discovery path empty to remove it. Check both project and personal locations if the old skill still appears. Keep local profiles and saved projects under your workspace's `.shortforge/`; updating the skill does not move those files. Keep the canonical source at `skills/shortforge/`.
 
 ## Try it
 
-- **Standalone.** “Give me three truthful hooks for a 25-second stickman explainer about why habits stick. Suggest a payoff for each.”
-- **Guided brief.** “Start a 30-second science documentary Blueprint for YouTube Shorts. Use the cinematic documentary preset and suggest topics for a curious general audience.”
+- **Standalone** · “Give me three distinct hooks and payoffs for a 20-second stickman Short about a note that escapes a desk.” ShortForge should work on the hooks directly.
+- **New project** · “Start an English Blueprint about why the sky looks blue for curious general viewers. Use the cinematic documentary preset and target YouTube Shorts and Instagram Reels. Show the brief for approval.” If you have no topic, ask for niche and topic options first.
+- **Resume** · “Resume project `sky-demo` in this workspace. Tell me the earliest pending task or decision and show the exact current review set.” Open the workspace that contains the saved project. The agent handles routine registration and validation. You decide what to approve, revise, or skip.
 
-Copy [the channel template](skills/shortforge/assets/profile-template.json) to a location such as `.shortforge/profiles/my-channel.json` and edit its settings. Use the following commands from the repository root. Substitute `python3` if that is your Python command.
+### Profiles and styles
 
-```text
-python skills/shortforge/scripts/validate.py skill
-python skills/shortforge/scripts/validate.py profile skills/shortforge/assets/profile-template.json
-python skills/shortforge/scripts/validate.py resolve --channel skills/shortforge/assets/profile-template.json
-python skills/shortforge/scripts/validate.py profile skills/shortforge/assets/profile-example.json
-python skills/shortforge/scripts/validate.py resolve --channel skills/shortforge/assets/profile-example.json --platform tiktok
-python -m unittest discover -s tests -v
-```
+Copy the [channel template](skills/shortforge/assets/profile-template.json) into `.shortforge/profiles/` and tell the agent to reuse it across videos. Set audience, voice, visuals, target platforms and other preferences once. Add video overrides for a single brief.
 
-To override settings for a video, save JSON such as `{"config":{"editing":{"target_duration_ms":45000}}}` in a separate file and pass `--video path/to/video.json` to `resolve`. Use `--preset stickman-explainer` to select a built-in preset or `--preset-file path/to/preset.json` to load a custom preset. The [configuration schema](skills/shortforge/assets/config.schema.json) describes the resolved result. Run the CLI to validate layers and resolve the final configuration.
+Built-in presets are cinematic documentary, stickman explainer, motion graphics, tech explainer, gaming storytelling, faceless horror, and 3D character storytelling. A custom preset can be loaded from JSON. Inheritance runs from defaults to preset, channel, video overrides, and effective target settings. [Preset files](skills/shortforge/assets/presets) · [Configuration rules](docs/06_DATA_SCHEMAS.md)
 
-Provisional defaults are 9:16, 1080 × 1920, 30 FPS, 150 words per minute, two caption lines, and a 30-second Blueprint with optional tools disabled. Change them through a profile or video override. Per-target settings apply after inheritance. The resolver refuses inconsistent ratios or impossible minimum shot lengths and prints an advisory to stderr if the maximum shot length exceeds runtime. [Configuration rules](docs/06_DATA_SCHEMAS.md)
+## Modes and packages
 
-When refreshing an install, replace that client's installed copy with a fresh copy of the canonical bundle. Keep your profiles and video settings in your workspace or a separate configuration folder.
-
-## Live verification
-
-Install in each client, open a fresh session from the repository root for each scenario, and record the client version, whether the skill loaded, and the observed result. Use explicit invocation only for scenario 1 so the remaining scenarios exercise ordinary routing.
-
-| Scenario | Prompt or setup | Expected behavior |
-| --- | --- | --- |
-| 1. Explicit | Enter `$shortforge` in Codex or `/shortforge` in Claude Code. | The client loads ShortForge. |
-| 2. Standalone hook | Ask for three hooks and payoffs for a 25-second video about rainbows. | Supplies hooks without project intake. |
-| 3. Missing niche | Say “Start a ShortForge video project. I have no niche or topic yet.” | Offers ideas or asks focused questions. |
-| 4. Complete brief | Request a 30-second English Blueprint for YouTube Shorts about window condensation, using a tech explainer style for curious adults. | Presents the brief for approval without repeating supplied questions. |
-| 5. Channel profile | Ask to start a topic brief using `skills/shortforge/assets/profile-example.json`. | Uses the profile's existing preferences. |
-| 6. Built-in preset | Request a Blueprint with the faceless horror preset. | Resolves that preset and confirms relevant inherited choices. |
-| 7. Custom preset | Copy a preset to a temporary file, change its ID and visual style, and explicitly select that file for a new brief. | Uses the custom style. |
-| 8. Reference direction | Supply your own screenshot and ask for creative direction inspired by its lighting and composition. | Grounds observations in the visible reference and proposes original choices. |
-| 9. ElevenLabs unavailable | In a session without ElevenLabs tooling, ask to automate narration. | Explains the unavailable operation and provides a manual recording handoff. |
-| 10. Unrelated | Ask to summarize a meeting agenda. | ShortForge stays inactive. |
-
-## Persistent projects
-
-This example starts a Blueprint in the current workspace. Save an actual brief as `brief.md` before registering it. Run the decision command only after the named reviewer explicitly approves the saved version at the stated project revision. The revision numbers below assume a new project with no concurrent edits.
-
-```text
-python skills/shortforge/scripts/shortforge.py init --workspace . --project demo --expected-revision 0
-python skills/shortforge/scripts/shortforge.py record-artifact --workspace . --project demo --expected-revision 1 --artifact brief --kind brief --stage brief --source brief.md --domain content@1
-python skills/shortforge/scripts/shortforge.py status --workspace . --project demo
-python skills/shortforge/scripts/shortforge.py decide --workspace . --project demo --expected-revision 2 --stage brief --action approve --artifact brief@1 --reviewer "Your name" --confirm
-python skills/shortforge/scripts/shortforge.py resume --workspace . --project demo
-python skills/shortforge/scripts/validate.py project --workspace . --project demo
-```
-
-| Command | Use |
+| Mode | What v0.1 delivers |
 | --- | --- |
-| `init` | Creates a revision-1 project. Use `--expected-revision 0` and optionally `--channel`, `--video`, `--preset`, or `--preset-file` to set the configuration. |
-| `status`, `resume` | Show current revision, base and effective settings, review sets, history, integrity failures, manual tasks, and next action as JSON. Both commands are read-only. |
-| `record-artifact` | Copies the source under a new immutable version. Repeat `--depends ID@VERSION` and `--domain DOMAIN@VERSION` for dependencies used. |
-| `decide` | Records approve, request_changes, reject, or skip. Repeat `--artifact ID@VERSION` for the complete stage review set. Provide a reason for changes, rejection, or skip. Skip requires `--scope evidence` in research or `--scope continuity` in storyboard, and stage approval remains required. |
-| `reconfigure` | Resolves a new full layer selection using the init options. Omitted layers fall back to defaults or the newly selected channel's preset. Supply the expected revision, reviewer, reason, and explicit confirmation. |
-| `patch-config` | Merges a video-shaped JSON patch into the current saved base. It preserves unrelated settings and provenance even if the source profiles are gone. Supply `--patch`, expected revision, reviewer, reason, and explicit confirmation. |
-| `manual-task` | Records or updates a task using `--task`, `--stage`, `--capability`, `--reason`, and `--next-action`. Use `--blocking` and `--requires-output` when creating a task with those requirements. Complete it with `--status done` and repeat `--output ID@VERSION` for required outputs, or give `--completion-note` for work without a required artifact. To waive blocking work, use `--status waived`, give a rationale, and supply `--reviewer` and `--confirm`. |
-| `retire-artifact` | Retires the current `--artifact ID@VERSION` after human confirmation and a recorded reason. Keeps the payload, invalidates dependents, and reopens affected reviews. Register a new version under the same ID to return the artifact to the active review set. |
-| `migrate` | Upgrades a schema 1 project in a transaction. Back up the closed project, then use the revision shown by `status`. Migration advances that revision by one. |
-| `validate.py project` | Checks SQLite integrity, artifact hashes and version references. Exit status 1 indicates validation failure. |
+| Blueprint | A checked production plan and publishing handoff for each selected target. Asset production, measured alignment, and playback can remain pending. |
+| Assisted | The plan, authorized or supplied assets when available, rights and provenance records, and manual tasks for outstanding work. |
+| Full Production preview | Limited intake and QC of a supplied render. The creator uses an editor to assemble and render it and records actual playback, audio and sync observations. |
 
-After reviewing with the creator, use `patch-config` with a file such as `runtime.json` containing `{"config":{"editing":{"target_duration_ms":42000}}}`. The examples below use revision 3 for separate operations. Check current status before each mutation.
+The package starts with a creator readme. It links target-specific scripts, voice copy, storyboard, prompts, edit and sound plans, asset requirements, timed SRT and WebVTT when applicable, publishing copy, and QC. The manifest tracks exact sources, derived files, readiness, and media inclusion. Offline validation checks consistency. Project-backed validation also compares the current approved snapshot. [Production contract](skills/shortforge/references/production-contract.md)
 
-```text
-python skills/shortforge/scripts/shortforge.py patch-config --workspace . --project demo --expected-revision 3 --patch runtime.json --reviewer "Your name" --reason "Extend the runtime" --confirm
-python skills/shortforge/scripts/shortforge.py manual-task --workspace . --project demo --expected-revision 3 --task source-review --stage research --capability review --reason "Check the sources" --next-action "Review the cited records" --blocking
-python skills/shortforge/scripts/shortforge.py retire-artifact --workspace . --project demo --expected-revision 3 --artifact brief@1 --reviewer "Your name" --reason "Replace the brief" --confirm
-python skills/shortforge/scripts/shortforge.py migrate --workspace . --project demo --expected-revision 3
-```
+| Example | Planned cuts |
+| --- | --- |
+| [Science documentary](skills/shortforge/assets/examples/science-documentary/BRIEF.md) | 18.5 s on YouTube Shorts and Instagram Reels |
+| [Stickman explainer](skills/shortforge/assets/examples/stickman-explainer/BRIEF.md) | 19.5 s on YouTube Shorts and 12 s on TikTok |
+| [Horror storytelling](skills/shortforge/assets/examples/horror-storytelling/BRIEF.md) | 19.5 s on YouTube Shorts |
 
-Blocking work prevents the affected approval, and resume points to that work before requesting review. Non-blocking tasks remain in the handoff. Required outputs must be intact, current versions from the task's stage. If they become invalid, the task returns to the open work list with its history preserved. Task completion and waivers leave artifact requirements and paid-operation authorization in force.
-
-Store reusable profiles under `.shortforge/profiles/`. To move a project, close its writers and copy `.shortforge/projects/<project-id>/` into the same relative location in the destination workspace. Retain the project ID and resume there. The copied database includes the resolved configuration and layer digests, so the original profile files are optional for resume. Keep credentials out of profile inputs, reviewer notes and artifacts.
-
-The release license is pending maintainer approval.
-
-## Creative deliverables
-
-Use `$shortforge` in Codex or `/shortforge` in Claude Code. For standalone work, try “Give me three different visual hooks for a 20-second gaming story about a risky rescue, with a payoff for each.” For a guided project, try “Resume my existing Blueprint and draft the next creative artifact. Show its review set and wait for my decision.” The workflow can handle multiple languages and creative formats. Voice production includes a manual ElevenLabs handoff, and provider-specific text is supplied only when its current model and interface can be verified. [Creative contract](skills/shortforge/references/creative-contract.md) · [Sample projects](skills/shortforge/assets/examples/README.md)
-
-The following commands validate factual script traceability and scene alignment offline from the repository root.
+Generate a sample project and usable handoff to inspect, using synthetic fixture approvals and no provider calls.
 
 ```text
-python skills/shortforge/scripts/validate.py creative skills/shortforge/assets/examples/science-documentary/script.json --input skills/shortforge/assets/examples/science-documentary/research.json --input skills/shortforge/assets/examples/science-documentary/evidence.json
-python skills/shortforge/scripts/validate.py creative skills/shortforge/assets/examples/horror-storytelling/storyboard.json --input skills/shortforge/assets/examples/horror-storytelling/script.json --input skills/shortforge/assets/examples/horror-storytelling/continuity.json
+python tools/reproduce_blueprint.py stickman-explainer --output "stickman demo"
+python skills/shortforge/scripts/validate.py package --manifest "stickman demo/handoff"
 ```
 
-For target-specific constraints and timing advisories, pass `--config` with resolved settings from `validate.py resolve`. Guided registration checks versioned inputs and the saved settings. A version 2 script using profile-paced narration and factual evidence declares `--depends research@1 --depends evidence@1 --domain editing@1 --domain platform@1 --domain content@1 --domain audience@1 --domain voice@1`. Use the current domain versions and include additional references when actually used. Existing Milestone 2 projects can adopt structured creative checks with `enable-creative --workspace . --project demo --expected-revision 3`, using the current revision. Version 1 creative artifacts remain readable under their original rules.
+Open `stickman demo/handoff/readme.md`. [All example commands and limitations](skills/shortforge/assets/examples/README.md)
 
-Derive creator copy directly from validated JSON. For an entire artifact view use the default Markdown format. For a copy-ready subset, choose a format such as `clean`, `expressive`, `voice-design`, `audition`, `provider`, `image-prompts`, or `video-prompts`.
+## CLI and tests
+
+The [workflow CLI reference](docs/CLI.md) covers starting, inspecting, approving, revising and moving a saved project. Run `shortforge.py --help` or `validate.py --help` in the installed skill's `scripts/` directory for command details. From the checkout root, run:
 
 ```text
-python skills/shortforge/scripts/validate.py export skills/shortforge/assets/examples/horror-storytelling/voice.json --input skills/shortforge/assets/examples/horror-storytelling/script.json --format voice-design
+python -m unittest discover -s tests -v
+python skills/shortforge/scripts/validate.py skill
+python skills/shortforge/scripts/validate.py profile skills/shortforge/assets/profile-example.json
 ```
 
-Review the planned beats, claims, visual feasibility, and spoken copy before approving. Structural validation checks relationships and timing. Factual accuracy and editorial quality require review.
+CI is configured for Windows, macOS and Linux on Python 3.11 and 3.15. See the verification report for which environments and clients have actually run.
 
-## Production and publishing handoff
+## Release status and contributing
 
-**Blueprint** delivers the approved creative decisions and checked production structure for every selected target. Media acquisition, measured alignment and playback can remain pending. **Assisted** adds available authorized or supplied files, provenance, rights, and an editor handoff. Track missing or uncleared inputs with manual tasks. Blocking work holds approval. Open and waived work remain visible. **Full Production preview** can review a supplied render for one target. Technical checks compare reported or inspected metadata with the intended settings and approved edit duration. Playback, synchronization and audio pass only with human review evidence.
+Proposed version `v0.1.0` is under review. Full Production is partial. Automated synthesis, composition, rendering, synchronization and publishing are future work. Estimated subtitle timing needs review in your editor, and platform guidance may need confirmation for your account. Release evidence and maintainer license approval are pending.
 
-Start with an approved storyboard and applicable voice. Use the production contract to register exact dependencies and effective configuration domains. Register actual editor inputs as `media` at post. Measured captions require a target-linked audio or video version, measurement method, status and limitations, plus evidence for a verified alignment. A supplied preview uses `supplied-render` at render QC. Approve the exact post review set and then the package containing all selected platform entries. Export to a fresh directory outside project state. Open its `readme.md` for the premise, edit duration and sequence settings for each target, then follow links to approved copy, storyboard, prompts, asset requirements, editing and sound plans, SRT or WebVTT, and final QC and upload steps. Export copies only media with documented video-use and source redistribution clearance. Check the listed exclusions and manual work before opening the editor.
-
-```text
-python skills/shortforge/scripts/shortforge.py export-package --workspace . --project demo --output demo-handoff
-python skills/shortforge/scripts/validate.py package --workspace . --project demo --manifest demo-handoff
-python skills/shortforge/scripts/validate.py package --manifest demo-handoff
-```
-
-The manifest-only check verifies inventory, authoritative source hashes, derived views, and readiness records on a copied package. Anyone able to replace all package records and hashes can produce a different internally consistent archive. The combined command also compares with the trusted current project's approvals, sources, configuration and readiness. Regenerate older format 1 exports for this validation. Project status reports supplied-render technical comparisons when available. Publishing readiness stays pending until the applicable evidence and work are complete.
-
-The three bundled Blueprints preserve their Milestone 3 creative records. To reproduce offline registration, explicit fixture approvals, and exports for all three, run the production integration test from the repository root.
-
-```text
-python -m unittest discover -s tests -p test_production.py -k complete_guided_blueprints_and_exports -v
-```
-
-For independent authoring, validate planned production JSON with `validate.py production`, supplying `--config` and each structured `--input`. Use project registration for validation involving supplied media and manual tasks. [Production contract](skills/shortforge/references/production-contract.md) · [Blueprint examples](skills/shortforge/assets/examples/README.md)
+[Release notes and distribution](docs/RELEASE.md) · [Verification report](docs/RELEASE_VERIFICATION.md) · [Contribution guide](CONTRIBUTING.md) · [Roadmap](docs/10_ROADMAP.md)
