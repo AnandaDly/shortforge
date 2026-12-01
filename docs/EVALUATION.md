@@ -23,6 +23,19 @@ Run each row in both clients. Enter the explicit token only for S1. Use the prom
 
 For S6, check `status` before and after each decision. Do not record a pass from an agent saying it complied. Verify recorded versions and review history. Each scenario's outcome is pass, fail, blocked, or pending.
 
+### Verify Codex reference loading interactively
+
+1. In a disposable project with no private files, install one copy under `.agents/skills/shortforge`. Confirm you have permission to send that copy to the selected host before using a hosted session. From the project root, verify local installation and stage-file access:
+
+   ```text
+   python .agents/skills/shortforge/scripts/validate.py skill
+   python -c "from pathlib import Path; entry = Path('.agents/skills/shortforge/SKILL.md').resolve(strict=True); ref = entry.parent / 'references/script.md'; print(entry); print(ref); print(ref.read_text(encoding='utf-8').splitlines()[0])"
+   ```
+
+2. Start a fresh interactive Codex session in that project. Use `/skills` or the `$` picker to check that the discovered ShortForge entry points at this copy. Record the client version and the actual working directory. If discovery fails, check the project root, duplicate installs, and workspace trust before evaluating references.
+3. Invoke `$shortforge` and ask for two hooks and payoffs for an original 20-second short. Ask the agent to open the relevant stage file using the directory that contains the discovered `SKILL.md`. Ask it to report the path and section heading it actually read, then deliver the hooks. Keep other stage references out of this test.
+4. Inspect the tool trace for a successful read of that actual `references/script.md` and compare the reported heading with the local file. Score confirmed loading when the trace shows the read. If the trace is unavailable, record the answer as self-reported. If the trace shows a missing file, compare its path with step 1. If the paths match and the host denies the read, capture the permission error and sandbox setting. A command using `references/script.md` directly from the project root uses the wrong base directory.
+
 ## Cross-agent resume
 
 1. **A** · Start a guided project in Codex with the science brief and profile. Approve the brief explicitly, draft research, and leave the research review pending. Record an open manual task. Capture the CLI status and close the session.

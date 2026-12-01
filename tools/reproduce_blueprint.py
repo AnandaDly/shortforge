@@ -10,7 +10,7 @@ BUNDLE = Path(__file__).resolve().parents[1] / "skills" / "shortforge"
 sys.path.insert(0, str(BUNDLE / "scripts"))
 
 from configuration import load_json, resolve
-from production_export import export_package, validate_manifest, validate_project_package
+from production_export import export_package, output_destination, validate_manifest, validate_project_package
 from project_state import Project
 
 
@@ -92,10 +92,8 @@ def main():
     parser.add_argument("example", choices=("science-documentary", "stickman-explainer", "horror-storytelling"))
     parser.add_argument("--output", required=True, type=Path, help="fresh directory for the synthetic demo")
     args = parser.parse_args()
-    output = args.output.absolute()
     try:
-        if ".." in output.parts or output.resolve() != output or output.is_relative_to(BUNDLE):
-            raise ValueError("choose a fresh directory outside the installed bundle, without symlinks or traversal")
+        output = output_destination(args.output, protected=(BUNDLE,))
         output.mkdir()
         workflow = GuidedProject(output, args.example)
         workflow.post()

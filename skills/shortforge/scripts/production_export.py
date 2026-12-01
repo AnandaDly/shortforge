@@ -20,6 +20,22 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 PACKAGE_STAGES = ("brief", "research", "script", "direction", "storyboard", "post", "package")
 
 
+def output_destination(destination, *, protected, workspace=None):
+    """Resolve directory aliases without following the new output directory itself."""
+    raw = Path(destination)
+    if ".." in raw.parts:
+        raise ValueError("output path cannot use traversal")
+    raw = raw.absolute()
+    parent = raw.parent.resolve(strict=True)
+    root = parent / raw.name
+    ancestors = [ancestor.resolve() for ancestor in raw.parents]
+    if any(path.is_relative_to(directory) for path in (raw, root, *ancestors) for directory in protected):
+        raise ValueError("choose a fresh output directory outside project state and the installed bundle")
+    if workspace in ancestors and not parent.is_relative_to(workspace):
+        raise ValueError("output path crosses a directory link outside the workspace")
+    return root
+
+
 def _safe_path(root, relative):
     if not isinstance(relative, str):
         raise ValueError("package inventory requires portable relative paths")
@@ -514,13 +530,8 @@ def export_package(project, destination):
     sources, by_kind, copies = _sources(metadata)
     source_paths, docs = _project_documents(project, report, sources, by_kind)
     derived, summary = _derive(metadata, docs, sources, copies)
-    raw = Path(destination)
-    if ".." in raw.parts:
-        raise ValueError("output path cannot use traversal")
-    root = raw.absolute()
     protected = (project.workspace / ".shortforge", Path(__file__).resolve().parents[1])
-    if root.resolve() != root or any(root.is_relative_to(path) for path in protected):
-        raise ValueError("choose a fresh output directory outside project state and the installed bundle")
+    root = output_destination(destination, protected=protected, workspace=project.workspace)
     root.mkdir()
     files = {}
     made_directories = []
@@ -600,6 +611,7 @@ def _validate_metadata(manifest):
 def validate_manifest(root):
     """Validate an offline package against the sources and context carried with it."""
     root = Path(root).absolute()
+    root = root.parent.resolve(strict=True) / root.name
     manifest = load_json(_safe_path(root, "manifest.json"))
     if type(manifest.get("format_version")) is not int or manifest["format_version"] != FORMAT_VERSION:
         raise ValueError("unsupported package manifest version; regenerate from the approved project")

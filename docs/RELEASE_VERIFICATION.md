@@ -1,19 +1,32 @@
 # v0.1.0 release verification
 
-Evidence collected on 1 December 2026. The baseline is `a8f32127daea28619d41a842865b6a1aefca8349`. The candidate is that revision plus the Milestone 5 working-tree changes. The local environment was Windows NT 10.0.26300.0 with CPython 3.14.2.
+Evidence collected on 1 December 2026. The Milestone 5 baseline was `a8f32127daea28619d41a842865b6a1aefca8349`. The reviewed release commit is `de7d739b7aa0ceafd2554f275d3d959afae0f02b`. The corrected candidate is that commit plus the local export-path fix. The local environment was Windows NT 10.0.26300.0 with CPython 3.14.2.
 
 ## Automated verification and CI
 
 | Check | Command or scope | Evidence |
 | --- | --- | --- |
 | Baseline | `python -m unittest discover -s tests -v` | 79 run, 78 passed, one skipped in 122.048 s. Symlink creation was unavailable. |
-| Candidate suite | `python -m unittest discover -s tests -v` | 80 run, 79 passed, one skipped in 105.869 s. Same Windows symlink restriction. |
-| Local skill | `python skills/shortforge/scripts/validate.py skill` | Passed. A separate scan found 61 local Markdown links resolving within the bundle. |
+| Milestone 5 suite | `python -m unittest discover -s tests -v` | 80 run, 79 passed, one skipped in 105.869 s. Same Windows symlink restriction. |
+| Corrected candidate suite | `python -m unittest discover -s tests -v` | 84 run, 82 passed, two skipped in 68.562 s. The macOS-only case did not apply, and Windows file symlink creation was unavailable. Directory junction coverage passed. |
+| Local skill | `python skills/shortforge/scripts/validate.py skill` | Passed again on the corrected candidate. The Milestone 5 scan found 61 local Markdown links resolving within the bundle. |
 | Representative configuration | `validate.py profile .../profile-example.json` and `validate.py resolve --channel .../profile-example.json --platform tiktok` | Passed. |
-| Hosted CI | Windows, macOS and Linux with Python 3.11 and 3.15 | Six configured jobs. No candidate hosted runs observed. |
+| Hosted CI | Windows, macOS and Linux with Python 3.11 and 3.15 | Two passed and four failed on the reviewed commit. No corrected candidate hosted run. |
 | Git review | `git diff --check` and working-tree inspection | Passed. |
 
 CI runs the standard-library suite, bundle validator, profile validation, target resolution, and one reproducible Blueprint package. Python 3.11 is the minimum. Python 3.15 is the current stable feature series at verification. The only local interpreter in use was Python 3.14.2. Hosted setup may download Python and Actions. Tests, validators and the sample build use local fixtures and require no provider credentials or media APIs. [Python releases](https://www.python.org/doc/versions/) · [Checkout releases](https://github.com/actions/checkout/releases/latest) · [Setup Python releases](https://github.com/actions/setup-python/releases/latest)
+
+### Hosted CI on the reviewed commit
+
+| Runner | Python 3.11 | Python 3.15 |
+| --- | --- | --- |
+| Ubuntu | Passed | Passed |
+| Windows | Failed, six errors | Failed, six errors |
+| macOS | Failed, six errors | Failed, six errors |
+
+All four failed job logs report the same exception at `production_export.py:523`. It affected Assisted handoff, the three guided Blueprint exports, Full preview export, and manifest regeneration. The failures occurred in offline tests. Later validation and reproduction steps were skipped on those jobs. The logs do not print the requested and resolved temporary paths. [Hosted run 46570795679](https://github.com/AnandaDly/shortforge/actions/runs/46570795679)
+
+The old guard compared the requested absolute spelling with `resolve()` and treated any difference as unsafe. A local Windows junction to the same approved workspace reproduced the exact exception at line 523 before the fix. The corrected export and example commands resolve the existing output parent before checking protected paths and creating the new directory. Manifest validation also resolves the supplied package's parent while retaining link checks inside the package. Tests cover successful canonical and aliased destinations, Windows path spelling, macOS temporary paths, collisions, traversal, protected aliases, workspace link escapes, and linked package contents. The corrected six-job matrix remains pending.
 
 ## Official Agent Skills and installation
 
@@ -27,11 +40,15 @@ python -m pip show skills-ref
 skills-ref validate /path/to/shortforge/skills/shortforge
 ```
 
-Record the actual installed version, source revision, exit code and output. The built-in ShortForge check is separate. [Official reference validator instructions](https://github.com/agentskills/agentskills/tree/main/skills-ref)
+That result is from Milestone 5. The official validator was not rerun for the path fix, which changes no skill metadata or reference links. Record the actual installed version, source revision, exit code and output when rerunning it. The built-in ShortForge check is separate. [Official reference validator instructions](https://github.com/agentskills/agentskills/tree/main/skills-ref)
 
 Reviewed project and personal discovery conventions for both hosts. Use the full-copy installation in the README. Actual host startup evidence is listed separately below. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Claude Code skills](https://code.claude.com/docs/en/skills)
 
-## Candidate smoke results
+## Blueprint smoke results
+
+On the corrected candidate, ran `python tools/reproduce_blueprint.py EXAMPLE --output FRESH_DIRECTORY` for all three examples through a Windows junction. Science exported 44 files, stickman 47, and horror 34. Both `validate.py package --manifest HANDOFF` and `validate.py package --manifest HANDOFF --workspace EXAMPLE_WORKSPACE --project demo` passed through the alias for every example.
+
+Earlier Milestone 5 smoke results:
 
 - Copied the bundle to both project discovery paths in disposable Windows workspaces containing Unicode and spaces. The documented copy operation refused an existing destination. Moving the copy out of discovery and reinstalling worked for both layouts. Validated the copies and their bundled profile templates. Also built, extracted and validated a ZIP from the baseline Git tree using the documented archive format. Personal discovery paths were checked against the official docs.
 - Ran `python tools/reproduce_blueprint.py EXAMPLE --output FRESH_DIRECTORY` once per example. Science exported 44 files, stickman 47, and horror 34. The project validator, offline package validator, trusted-project comparison, and all creator readme links passed. All three retained pending render and publishing status.
@@ -64,6 +81,8 @@ The two gaming sessions used the same prompt, with `$shortforge` prefixed in the
 The gaming pair shares the same hook and fictional premise. Both shot plans could use a single gameplay recording. The alternate endings are feasible editorial choices. These observations provide no evidence that ShortForge improves the output. Retain full raw artifacts and complete the planned rubric in qualified paired sessions with observable guidance access.
 
 The automatic approval reviewer blocked a follow-up that would explicitly load the local reference into authenticated Codex. Its stated reason was that permission to send the repository contents to that service was absent. The follow-up did not execute. Obtain explicit approval for that data transfer before using the [evaluation guide](EVALUATION.md) with a hosted session.
+
+For the release-blocker investigation, a clean local project copy at `.agents/skills/shortforge` passed the bundle check. The stage reference exists and is readable relative to the installed `SKILL.md`. The same relative filename is missing when resolved directly from the project root. This rules out an absent file or broken bundle-relative link in the tested copy. The earlier live transcript recorded neither the discovered skill path nor a file-read attempt, so it cannot distinguish a wrong installation or working directory from host discovery or sandbox restrictions. No new live request was sent. The [interactive reference-loading procedure](EVALUATION.md#verify-codex-reference-loading-interactively) records the discovered path, working directory, and actual read trace before scoring a pass.
 
 ## Production, usability and compatibility
 

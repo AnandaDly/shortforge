@@ -1,6 +1,7 @@
 import hashlib
 from html import unescape
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -16,6 +17,103 @@ from tools.reproduce_blueprint import GuidedProject, fixture
 
 
 class ProductionTests(unittest.TestCase):
+    def directory_alias(self, alias, target):
+        if os.name == "nt":
+            result = subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", str(alias), str(target)],
+                                    capture_output=True)
+            if result.returncode:
+                self.skipTest("Windows junction creation unavailable")
+        else:
+            try:
+                alias.symlink_to(target, target_is_directory=True)
+            except OSError:
+                self.skipTest("Directory symlink creation unavailable")
+
+    def approved_blueprint(self, workspace):
+        workflow = GuidedProject(workspace, "horror-storytelling")
+        workflow.post()
+        workflow.approve("post", "post")
+        workflow.package()
+        workflow.approve("package", "package")
+        return workflow
+
+    def test_export_and_validate_through_workspace_alias(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            workspace = base / "workspace"
+            workspace.mkdir()
+            alias = base / "temporary workspace alias"
+            self.directory_alias(alias, workspace)
+            workflow = self.approved_blueprint(alias)
+            self.assertEqual(workflow.project.workspace, workspace)
+            output = alias / "handoff"
+            self.assertNotEqual(output.absolute(), output.resolve())
+            manifest = export_package(workflow.project, output)
+            self.assertEqual(manifest, validate_manifest(output))
+            self.assertEqual(manifest, validate_manifest(workspace / "handoff"))
+            validate_project_package(workflow.project, manifest)
+            with self.assertRaises(FileExistsError):
+                export_package(workflow.project, workspace / "handoff")
+            with self.assertRaisesRegex(ValueError, "outside project state"):
+                export_package(workflow.project, alias / ".shortforge" / "unsafe")
+            with self.assertRaisesRegex(ValueError, "traversal"):
+                export_package(workflow.project, alias / ".." / "elsewhere")
+            existing_alias = base / "handoff alias"
+            self.directory_alias(existing_alias, workspace / "handoff")
+            with self.assertRaises(FileExistsError):
+                export_package(workflow.project, existing_alias)
+            target = workspace / "handoff" / "youtube-shorts"
+            detached = workspace / "detached"
+            target.rename(detached)
+            self.directory_alias(target, detached)
+            with self.assertRaisesRegex(ValueError, "crosses a symlink"):
+                validate_manifest(output)
+
+    def test_export_rejects_workspace_link_escape_and_protected_alias(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            workspace = base / "workspace"
+            outside = base / "outside"
+            workspace.mkdir()
+            outside.mkdir()
+            workflow = self.approved_blueprint(workspace)
+            escape = workspace / "escape"
+            protected_alias = base / "project state alias"
+            bundle_alias = base / "bundle alias"
+            self.directory_alias(escape, outside)
+            self.directory_alias(protected_alias, workspace / ".shortforge")
+            self.directory_alias(bundle_alias, BUNDLE)
+            with self.assertRaisesRegex(ValueError, "outside the workspace"):
+                export_package(workflow.project, escape / "unsafe")
+            for alias in (protected_alias, bundle_alias):
+                with self.subTest(alias=alias), self.assertRaisesRegex(ValueError, "outside project state"):
+                    export_package(workflow.project, alias / "unsafe")
+            self.assertEqual(list(outside.iterdir()), [])
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS temporary path check")
+    def test_export_through_macos_temporary_directory(self):
+        with tempfile.TemporaryDirectory(dir="/tmp") as directory:
+            workspace = Path(directory)
+            self.assertNotEqual(workspace, workspace.resolve())
+            workflow = self.approved_blueprint(workspace)
+            output = workspace / "handoff"
+            manifest = export_package(workflow.project, output)
+            self.assertEqual(manifest, validate_manifest(output))
+
+    @unittest.skipUnless(os.name == "nt", "Windows path spelling check")
+    def test_export_through_windows_extended_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory).resolve()
+            drive, tail = os.path.splitdrive(str(workspace))
+            if len(drive) != 2:
+                self.skipTest("Windows local volume unavailable")
+            alias = Path("\\\\?\\" + drive.swapcase() + tail)
+            self.assertTrue(alias.samefile(workspace))
+            workflow = self.approved_blueprint(workspace)
+            output = alias / "handoff"
+            manifest = export_package(workflow.project, output)
+            self.assertEqual(manifest, validate_manifest(output))
+
     def test_optional_and_waived_tasks_do_not_block_otherwise_ready_target(self):
         _, docs, _ = fixture("horror-storytelling")
         item = docs["package"]["targets"]["youtube-shorts"]
