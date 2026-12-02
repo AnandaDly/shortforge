@@ -11,16 +11,14 @@ ShortForge Creative Studio is a portable Agent Skill for creators making YouTube
 
 ## Installation and distribution
 
-Follow the [installation and quick-start guide](../README.md#install-and-start) for a full copy of the canonical bundle into Codex or Claude Code. After maintainer approval, archive the exact reviewed tree. Run this from the repository root and replace `REVIEWED_REF` with the approved commit or tag.
+The maintainer selected the [MIT License](../LICENSE). The archive includes the unchanged license with its copyright and permission notices. Run this from the repository root and use the exact reviewed revision for the build.
 
 ```text
-git archive --format=zip --prefix=shortforge/ --output shortforge-v0.1.0.zip REVIEWED_REF:skills/shortforge
+git -c core.autocrlf=false -c core.eol=lf archive --format=zip --output shortforge-v0.1.0.zip 36041edbe2bbd38298a9bd04220f7574d2de6879 LICENSE skills/shortforge
 ```
 
-Extract into a fresh staging directory. Run `python shortforge/scripts/validate.py skill` there and confirm the extracted tree contains `SKILL.md`, `references/`, `scripts/` and `assets/`. Distribute the approved license and required notices with the ZIP, and use the named reviewed ref to reproduce it.
+The Git options keep line endings independent of the local checkout setting. Extract into a fresh staging directory. Check that `LICENSE` matches the reviewed revision byte for byte, and that `skills/shortforge/` contains `SKILL.md`, `references/`, `scripts/` and `assets/`. Run `python skills/shortforge/scripts/validate.py skill` from the staging root. Use the [installation guide](../README.md#install-and-start) from that directory to copy the bundle and license together. Keep any notices already bundled within the skill tree.
 
 ## Release gates
 
-Feature implementation for the defined scope is complete. The proposed version is prepared for independent review. Hosted matrix results, live discovery and workflow evidence on both hosts, cross-agent resume, paired creative evaluation, manual media checks, and license selection remain separate release requirements. See the [verification report](RELEASE_VERIFICATION.md).
-
-**License recommendation.** MIT is a permissive option suited to copying, adapting and redistributing a small skill and its helper scripts while retaining notices. The maintainer must confirm authorship and rights scope, including bundled sample assets, and explicitly approve a license before publication. This draft does not grant a license. [MIT license text](https://spdx.org/licenses/MIT.html)
+Feature implementation for the defined scope is complete. Independent source review approved the comprehensive refinement for acceptance testing and all six hosted jobs passed on `36041ed`. Live discovery and workflow evidence on both hosts, cross-agent resume, qualified paired creative evaluation, and manual media checks remain pending. Publication still requires the maintainer's decision. [Verification report](RELEASE_VERIFICATION.md)

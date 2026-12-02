@@ -1,6 +1,6 @@
 # ShortForge v0.1 Creative Studio implementation plan
 
-**Status** · Milestones 1–4 approved for continued development. Milestone 5 authorized for evaluation, portability and release preparation. License selection and public release require a separate maintainer decision.
+**Status** · The comprehensive refinement at `36041ed` is approved for acceptance testing. The maintainer selected MIT in `7a01500`. Public release requires a separate maintainer decision.
 
 **Goal** · Deliver the Blueprint workflow, Assisted asset handling and editor handoff, and limited Full Production QC intake in a portable, resumable Agent Skill.
 
@@ -57,7 +57,7 @@ Proceed in order. For deterministic behavior, add a failing check, implement the
 
 ## Decisions and scope tensions
 
-- **Release license** remains for the maintainer to select. MIT is a candidate. Use Python 3.11+ and copy-based installation.
+- **Release license** is MIT. Include the repository license and existing notices in distributions. Use Python 3.11+ and copy-based installation.
 - **Provider and renderer choices** belong to later milestones. The v0.1 contracts are provider-neutral and used by the manual path. The first adapter and composition engine can be selected once test fixtures establish real needs.
 - **Offline workflow and verification** coexist through supplied evidence, documented access limits, and manual fallbacks. Network verification may still be needed for current claims or platform requirements. The host model session is a separate prerequisite.
 - **Automation and v0.1 scope** are reconciled by mode. Blueprint is complete, Assisted depends on available authorized capabilities, and Full Production remains partial until the automated pipeline is implemented and verified.

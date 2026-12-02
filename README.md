@@ -7,17 +7,17 @@ The skill covers strategy, evidence and research, hooks, scripts, creative direc
 ## Install and start
 
 1. Run `python --version` on Windows or `python3 --version` on macOS or Linux. Use that command everywhere below.
-2. From a ShortForge checkout, copy the entire `skills/shortforge` folder into the target project's skill directory.
+2. From a ShortForge checkout or extracted distribution ZIP, copy the entire `skills/shortforge` folder and the root `LICENSE` into the target skill directory.
 
    | Host | Existing project | Personal reuse |
    | --- | --- | --- |
    | Codex | `<project>/.agents/skills/shortforge` | `~/.agents/skills/shortforge` |
    | Claude Code | `<project>/.claude/skills/shortforge` | `~/.claude/skills/shortforge` |
 
-   Run this from the ShortForge checkout, replacing the destination string with the full path from the table. The command refuses an existing destination and omits Python caches.
+   Run this from the directory containing `LICENSE` and `skills/`. Replace the destination string with the full path from the table. The command refuses an existing destination and omits Python caches.
 
    ```text
-   python -c "import shutil,sys; from pathlib import Path; shutil.copytree('skills/shortforge', Path(sys.argv[1]).expanduser(), ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))" "PATH TO PROJECT/.agents/skills/shortforge"
+   python -c "import shutil,sys; from pathlib import Path; dest=Path(sys.argv[1]).expanduser(); notice=Path('LICENSE').read_bytes(); shutil.copytree('skills/shortforge', dest, ignore=shutil.ignore_patterns('__pycache__', '*.pyc')); (dest/'LICENSE').write_bytes(notice)" "PATH TO PROJECT/.agents/skills/shortforge"
    ```
 
 3. Validate the copy from the target project directory. In Claude Code substitute `.claude` for `.agents`. For a personal copy, use the full installed path.
@@ -58,7 +58,7 @@ The package starts with a creator readme. It links target-specific scripts, voic
 | [Stickman explainer](skills/shortforge/assets/examples/stickman-explainer/BRIEF.md) | 19.5 s on YouTube Shorts and 12 s on TikTok |
 | [Horror storytelling](skills/shortforge/assets/examples/horror-storytelling/BRIEF.md) | 19.5 s on YouTube Shorts |
 
-Generate a sample project and usable handoff to inspect, using synthetic fixture approvals and no provider calls.
+From a repository checkout, generate a sample project and usable handoff to inspect, using synthetic fixture approvals and no provider calls.
 
 ```text
 python tools/reproduce_blueprint.py stickman-explainer --output "stickman demo"
@@ -77,10 +77,10 @@ python skills/shortforge/scripts/validate.py skill
 python skills/shortforge/scripts/validate.py profile skills/shortforge/assets/profile-example.json
 ```
 
-CI is configured for Windows, macOS and Linux on Python 3.11 and 3.15. See the verification report for which environments and clients have actually run.
+All six hosted CI jobs passed on the reviewed commit `36041ed`, covering Windows, macOS and Ubuntu on Python 3.11 and 3.15. [Hosted CI run](https://github.com/AnandaDly/shortforge/actions/runs/46827201359)
 
 ## Release status and contributing
 
-Proposed version `v0.1.0` is under review. Full Production is partial. Automated synthesis, composition, rendering, synchronization and publishing are future work. Estimated subtitle timing needs review in your editor, and platform guidance may need confirmation for your account. Release evidence and maintainer license approval are pending.
+The maintainer selected the [MIT License](LICENSE). The comprehensive skill refinement is approved for acceptance testing at `36041ed`. Live agent checks and actual media verification are pending. Full Production is partial, and estimated subtitle timing needs review in your editor.
 
 [Release notes and distribution](docs/RELEASE.md) · [Verification report](docs/RELEASE_VERIFICATION.md) · [Contribution guide](CONTRIBUTING.md) · [Roadmap](docs/10_ROADMAP.md)

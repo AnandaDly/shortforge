@@ -1,6 +1,6 @@
 # v0.1.0 release verification
 
-Evidence collected on 1–2 December 2026. The Milestone 5 baseline was `a8f32127daea28619d41a842865b6a1aefca8349`. The first hosted release commit was `de7d739b7aa0ceafd2554f275d3d959afae0f02b`. The stability baseline is `eda62d8c8fad33762b9d020d3a50ae429da62c06`. The skill refinement candidate is the stability baseline plus the current instruction and documentation edits. The local environment was Windows NT 10.0.26300.0 with CPython 3.14.2.
+Evidence collected on 1–2 December 2026. The Milestone 5 baseline was `a8f32127daea28619d41a842865b6a1aefca8349`. The first hosted release commit was `de7d739b7aa0ceafd2554f275d3d959afae0f02b`. The stability baseline was `eda62d8c8fad33762b9d020d3a50ae429da62c06`. The latest reviewed commit is `36041edbe2bbd38298a9bd04220f7574d2de6879`, which independent source review approved for text-based acceptance. The maintainer selected MIT in `7a01500b39ac8c5a688816bbb56b1b53bbf8aa53`. The local environment was Windows NT 10.0.26300.0 with CPython 3.14.2.
 
 ## Automated verification and CI
 
@@ -10,9 +10,10 @@ Evidence collected on 1–2 December 2026. The Milestone 5 baseline was `a8f3212
 | Milestone 5 suite | `python -m unittest discover -s tests -v` | 80 run, 79 passed, one skipped in 105.869 s. Same Windows symlink restriction. |
 | Corrected candidate suite | `python -m unittest discover -s tests -v` | 84 run, 82 passed, two skipped in 68.562 s. The macOS-only case did not apply, and Windows file symlink creation was unavailable. Directory junction coverage passed. |
 | Skill refinement suite | `python -m unittest discover -s tests -v` | 84 run, 82 passed, two skipped in 72.475 s on Windows CPython 3.14.2. Same macOS-only and Windows file symlink skips. Directory junction coverage passed. |
+| Final acceptance suite | `python -m unittest discover -s tests -v` | 84 run, 82 passed, two skipped in 23.595 s on Windows CPython 3.14.2. Same macOS-only and Windows file symlink skips. Directory junction coverage passed. |
 | Local skill | `python skills/shortforge/scripts/validate.py skill` | Passed on the refinement. All 69 local Markdown links resolved inside the bundle in each copied project layout. |
 | Representative configuration | `validate.py profile .../profile-example.json` and `validate.py resolve --channel .../profile-example.json --platform tiktok` | Passed. |
-| Hosted CI | Windows, macOS and Linux with Python 3.11 and 3.15 | Two passed and four failed on `de7d739`. All six passed on `eda62d8`. No hosted run for the skill refinement candidate. |
+| Hosted CI | Windows, macOS and Linux with Python 3.11 and 3.15 | Two passed and four failed on `de7d739`. All six passed on both `eda62d8` and the reviewed refinement `36041ed`. |
 | Git review | `git diff --check` and working-tree inspection | Passed. |
 
 CI runs the standard-library suite, bundle validator, profile validation, target resolution, and one reproducible Blueprint package. Python 3.11 is the minimum. Python 3.15 is the current stable feature series at verification. The only local interpreter in use was Python 3.14.2. Hosted setup may download Python and Actions. Tests, validators and the sample build use local fixtures and require no provider credentials or media APIs. [Python releases](https://www.python.org/doc/versions/) · [Checkout releases](https://github.com/actions/checkout/releases/latest) · [Setup Python releases](https://github.com/actions/setup-python/releases/latest)
@@ -31,6 +32,8 @@ The old guard compared the requested absolute spelling with `resolve()` and trea
 
 GitHub Actions reported success for all six jobs on the fix commit `eda62d8`. Windows, macOS and Ubuntu each passed on Python 3.11 and 3.15. These are hosted stability-baseline results. [Successful hosted run 46575513807](https://github.com/AnandaDly/shortforge/actions/runs/46575513807)
 
+The 2 December hosted run matched `36041ed` and passed all six jobs, covering Windows, macOS, and Ubuntu on Python 3.11 and 3.15. These are results for the reviewed comprehensive refinement. The current release-hygiene documentation changes have only local verification. [Hosted run 46827201359](https://github.com/AnandaDly/shortforge/actions/runs/46827201359)
+
 ## Official Agent Skills and installation
 
 Reviewed the current specification for required metadata and name, bundle structure, skill-relative links and progressive disclosure. ShortForge keeps its routing entry point and required stage resources inside the canonical bundle. Live selective loading still needs host evidence. [Agent Skills specification](https://agentskills.io/specification)
@@ -43,7 +46,7 @@ python -m pip show skills-ref
 skills-ref validate /path/to/shortforge/skills/shortforge
 ```
 
-The validator was also rerun on the skill refinement candidate, using the same upstream revision and version in a temporary environment. It exited 0 with `Valid skill:`. The built-in ShortForge check is separate. [Official reference validator instructions](https://github.com/agentskills/agentskills/tree/main/skills-ref)
+The validator was also rerun for the skill refinement and for final acceptance of `36041ed`. Both runs used the same upstream revision and version in a temporary environment and exited 0 with `Valid skill:`. The built-in ShortForge check is separate. [Official reference validator instructions](https://github.com/agentskills/agentskills/tree/main/skills-ref)
 
 Reviewed project and personal discovery conventions for both hosts. Use the full-copy installation in the README. Actual host startup evidence is listed separately below. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Claude Code skills](https://code.claude.com/docs/en/skills)
 
@@ -52,6 +55,8 @@ Reviewed project and personal discovery conventions for both hosts. Use the full
 On the corrected candidate, ran `python tools/reproduce_blueprint.py EXAMPLE --output FRESH_DIRECTORY` for all three examples through a Windows junction. Science exported 44 files, stickman 47, and horror 34. Both `validate.py package --manifest HANDOFF` and `validate.py package --manifest HANDOFF --workspace EXAMPLE_WORKSPACE --project demo` passed through the alias for every example.
 
 Repeated reproduction and both package validation commands on 2 December with the skill refinement candidate. The three exports again produced 44, 47 and 34 files respectively and passed both validation modes.
+
+Final acceptance reproduced all three again from `36041ed` with `python tools/reproduce_blueprint.py EXAMPLE --output FRESH_DIRECTORY`. Counts remained 44, 47 and 34. Both offline and trusted-project `validate.py package` checks passed.
 
 Earlier Milestone 5 smoke results:
 
@@ -103,7 +108,28 @@ The entry point grew from 24 to 33 lines. The bundle retains nine primary guides
 
 The local refinement check copied the bundle into `.agents/skills/shortforge` and `.claude/skills/shortforge` under disposable project roots. It opened `SKILL.md`, `references/script.md`, and the optional `references/storytelling.md` from each copy, and confirmed that the same bare stage path was absent from each workspace root. This is filesystem evidence. Actual Codex and Claude Code reference reads need client traces.
 
-No new hosted agent or provider session was executed for the refinement. Claude Code was unavailable locally. The prior restriction on sending the bundle to hosted Codex still applies. Live output quality, file-read traces, paired comparison, guided approvals and cross-agent resume remain pending. The [refinement scenarios](EVALUATION.md#creative-guidance-refinement-checks) include exact prompts or linked cases for those checks. For a private production trial, confirm actual reference access and creator review behavior, then use authorized inputs and tools for manual voice, subtitle and playback checks. Public release also requires maintainer decisions and license approval.
+No new hosted agent or provider session was executed for the refinement. Claude Code was unavailable locally. The prior restriction on sending the bundle to hosted Codex still applies. The [refinement scenarios](EVALUATION.md#creative-guidance-refinement-checks) record the intended checks.
+
+## Final acceptance
+
+The [final acceptance scenarios](EVALUATION.md#final-text-only-acceptance) use exact prompts, synthetic inputs and an observation checklist. Local Codex CLI `0.169.0` was available. Its version command reported access warnings for temporary helper paths. Sending the reviewed bundle to authenticated Codex still requires explicit authorization. Claude Code was absent from PATH. No new host session or model was used. Observed client reads, clarification counts, writes, timing and token usage were unavailable for these cases.
+
+From a validated staging ZIP, installed one copy each in isolated `.agents/skills/shortforge` and `.claude/skills/shortforge` layouts. Both retained the exact MIT notice and passed the local validator. All 69 bundle-relative Markdown links resolved in each layout. Local filesystem reads opened the relevant stage files relative to each installed `SKILL.md`. Neither workspace acquired project state. Client discovery paths and actual agent reads remain unobserved.
+
+| Acceptance area | Live disposition |
+| --- | --- |
+| Discovery and reference loading | Blocked on hosted Codex authorization and Claude Code availability. Local installed paths and reads are checked separately. |
+| Q1–Q4 standalone | Pending on both hosts. No output or activation score assigned. |
+| F1–F4 focused requests | Pending on both hosts. No creative or context-loading score assigned. |
+| G1 guided Blueprint | Live approval behavior pending. A deterministic CLI check is separate from human review. |
+| R1 revision and resume | Fresh-agent and cross-agent resume pending. Local CLI portability is separate. |
+| Paired education, horror and visual identity | Pending. No pair was run or scored on the reviewed revision. |
+
+### Deterministic guided, revision and resume checks
+
+- In an isolated project, used `shortforge.py init`, `record-artifact` and `status` with an original paper-clip brief. The initial review set contained `brief@1`. An attempt to register research before approval was rejected without advancing the revision. A brief update produced `brief@2`, retained `brief@1`, recorded zero approvals, and kept the next action at brief review.
+- In a separate bundled horror fixture with synthetic approvals, recorded a voice-direction-only change. `voice@2` points to `script@1` and the `voice@1` settings domain. The check preserved spoken turns, earlier versions, the storyboard artifact, and the unrelated script and direction approvals. The dependent `post@1` and `package@1` became stale and the shared storyboard gate returned to review.
+- Copied the revised, closed synthetic project to a fresh workspace, ran `shortforge.py resume` in a new process, and ran `validate.py project`. Project identity, revision, configuration, artifact history, decisions, task state and next action matched. These checks establish CLI behavior and do not evaluate an agent or attest to a human approval.
 
 ## Production, usability and compatibility
 
@@ -114,6 +140,8 @@ No new hosted agent or provider session was executed for the refinement. Claude 
 
 ## Hygiene and release decision
 
-Inspected the tracked file list and working-tree additions. A targeted pattern scan found no obvious credential tokens, private keys or embedded machine-specific paths. The candidate has no runtime databases, generated archives or installed skill duplicates. The bundled reference transcript is original, the science ledger cites external evidence, and example assets describe planned work. The maintainer still needs to confirm license and reuse scope.
+The previous subtree-only archive omitted `LICENSE`. A first check also showed that Windows `core.autocrlf=true` converted the archive's license line endings. The [corrected distribution command](RELEASE.md#installation-and-distribution) archives the root license plus the complete canonical skill with line-ending conversion disabled. Two builds in a temporary workspace were byte-identical. All 67 archived files matched their reviewed Git blobs, including the complete MIT notice. Staged ZIP SHA-256 was `a4b9a3c5f3c82843fb7c0c7b7c8eb9b31573e457bddd90ecb674844a9ced9ab6`. Validation passed from staging and both installed layouts.
 
-Feature implementation is complete for the stated Creative Studio scope, with Full Production partial. Local automated verification and the official validator passed with the documented Windows skip in the local suite. Independent review is requested for the proposed `v0.1.0`. Public release awaits the hosted matrix, full live host and cross-agent evidence, qualified paired and manual checks, and license approval. MIT remains a recommendation. No commit, push, tag or release was made. [Release notes and distribution](RELEASE.md)
+Inspected the tracked file list and working-tree additions. A targeted pattern scan found no obvious credential tokens, private keys or embedded machine-specific paths. The candidate has no runtime databases, generated archives or installed skill duplicates. The bundled reference transcript is original, the science ledger cites external evidence, and example assets describe planned work. The selected [MIT License](../LICENSE) contains the applicable repository copyright and permission notices.
+
+Feature implementation is complete for the stated Creative Studio scope, with Full Production partial. Before a private agent-led video trial, confirm live reference access, creator review behavior and permission to use the inputs and tools. Actual voice audition, editor subtitle import, media synchronization, and playback remain pending. Public release still awaits live host and cross-agent evidence, qualified paired and manual checks, and the maintainer's publication decision. [Release notes and distribution](RELEASE.md)

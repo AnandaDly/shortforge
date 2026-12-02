@@ -7,4 +7,4 @@ Start with [AGENTS.md](AGENTS.md), the [PRD](docs/02_PRD.md), and the owning spe
 - Keep runtime project state, installed skill copies, credentials, private media and personal evaluation transcripts out of Git. Share only the minimum redacted evidence needed for review.
 - For a security issue, use [private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/privately-reporting-a-security-vulnerability) if enabled on the repository. If unavailable, ask the maintainer for a private reporting channel before sharing sensitive details.
 
-The release license awaits maintainer approval.
+ShortForge uses the [MIT License](LICENSE). Keep its copyright and permission notices with distributed copies.
