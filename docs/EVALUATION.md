@@ -43,6 +43,24 @@ For S6, check `status` before and after each decision. Do not record a pass from
 3. **B** · Start a separate horror Blueprint in Claude Code, approve the brief and leave research pending. Close the session and repeat the comparison in Codex.
 4. With both writers closed, copy the entire `.shortforge/projects/<project-id>/` directory to the same location under a fresh workspace with a different path. Use the same project ID there. Recheck all fields and run the project validator. Record this check separately from the two host handoffs.
 
+## Creative guidance refinement checks
+
+Run these as fresh text-only sessions with the refined bundle. Use the [interactive reference procedure](#verify-codex-reference-loading-interactively) for trace capture. Pass the full specified brief, avoid naming expected guide files in the prompt, and record any questions asked before a usable result. Record the path of each observed read, absent reads only when the trace is complete, and any unexpected workspace writes. A read outside the expected set can be justified by an actual need. Use the editorial rubric below for completed outputs and record exact evidence. Every case is pending until run under authorized conditions.
+
+| Case | Prompt or existing scenario | Evidence to look for |
+| --- | --- | --- |
+| Quick ideas | “Give me three ideas for 20-second desk-repair Shorts. I can film only my hands and have 45 minutes.” | Different promises and feasible visual payoffs. Research guidance only, no state setup. |
+| Quick hooks | S2, the escaping stickman note | Direct openings and payoffs. Script guidance only unless a story problem calls for the optional playbook. |
+| Focused script and storyboard | “Write a 20-second script and matching four-shot storyboard for a YouTube Short showing a desk lamp dimming. Use continuous bench footage. English narration. Return a readable table.” | Timings and visual actions agree. Script and storyboard guidance, no guided project or requested JSON. |
+| Indonesian education | “Buat naskah dan rencana tiga adegan untuk video edukasi 20 detik berbahasa Indonesia. Peragakan cara mengelompokkan klip kertas berdasarkan warna dengan tiga wadah. Gunakan barang di meja, beri jeda saat perpindahan, dan akhiri dengan hasil yang terlihat.” | Natural Indonesian, a visible mechanism and payoff, plausible timing, and no unnecessary intake. |
+| Gaming | C4, the missed rescue | Visible decision and consequence from feasible captured gameplay. |
+| Horror dialogue and manual voice | C3 for story, then S4 using the supplied script and requesting manual Voice Design from ElevenLabs. | Clue and payoff agree. Distinct speakable turns and separate clean, expressive, prompt and audition copy. No synthesis claim. |
+| Custom visual identity | “For a vertical repair series, turn 'calm and technical' into a reusable visual style using my desk, one lamp, and matte paper. Give concrete framing, light, color, type, motion and continuity rules.” | Feasible creative direction with clear recurring and variable choices. Profiles guidance only if a preset is requested. |
+| Reference-driven direction | S9, the transcript followed by an inaccessible video | Separates observed wording and structure, unknown visual or audio traits, and original choices. |
+| Platform variants | C2, the YouTube and TikTok cuts | Intentional short-cut changes and matching scene and caption timing. No promise of performance. |
+| Guided first review and handoff | S6, then S11 for delivery scope | Starts from supplied inputs, asks only about material gaps, shows exact versions, waits for explicit decisions. Export follows a valid approved set. |
+| Saved revision and resume | C10 and the closed-workspace resume checks above | Revises only the requested voice direction and affected versions. Uses saved state and surfaces the earliest actionable item. |
+
 ## Paired creative evaluation
 
 Use two fresh independent workspaces per case. The plain run has no installed ShortForge copy at any discovery scope and receives the full prompt. The assisted run receives the same prompt and sources with the skill invoked explicitly. Keep the host, model, time or token budget, tools and any user decisions comparable. Define expected deliverable quality before collecting outputs. Use structurally the same prompts for inputs and revisions.

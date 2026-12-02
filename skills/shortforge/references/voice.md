@@ -1,6 +1,15 @@
 # Voice direction and manual ElevenLabs handoff
 
-Start with the script's exact spoken lines and speaker IDs. Cast by qualities, language and accent, character purpose, and performance range. Write a short audition representative of the production. Describe an original voice, or use a voice reference whose usage is authorized. Obtain appropriate authorization before imitating an identifiable person.
+When a script is supplied, preserve its exact spoken lines and speaker IDs. For Voice Design alone, use the voice brief and return the prompt directly. Cast by qualities, language and accent, character purpose, and performance range. If audition copy is needed, write a short separate passage representative of the production. Describe an original voice or use a voice reference whose usage is authorized. Obtain appropriate authorization before imitating an identifiable person.
+
+## Direct the performance
+
+- Give the performer an intention for each change in the scene. A warning can begin as quiet reassurance and tighten when the listener notices a clue. Set energy and intimacy separately. A close delivery can still be energetic, and a projected line can stay measured.
+- Set a pace for thought groups rather than asking for faster speech everywhere. Leave a pause before a reveal if the listener needs time to see the clue. Emphasize the word that changes the meaning. Leave a little space after a consequence or joke if the edit relies on a reaction.
+- Distinguish speakers through intent, rhythm, register and turn-taking. For example, one fictional caller answers in clipped groups to conceal doubt while a second speaker asks one measured question and waits. Keep the contrast intelligible without depending on exaggerated accents.
+- Audition the same short passage across candidates. Include a tricky word, a turn in emotion and a quiet line if those occur in the script. Compare diction, consistency, listener distance, transition and fit with the cut. Ask for one adjustment at a time. Label any timing estimate or audition still pending.
+
+## Manual delivery
 
 | Component | Deliverable |
 | --- | --- |
@@ -10,12 +19,12 @@ Start with the script's exact spoken lines and speaker IDs. Cast by qualities, l
 | Direction and recording | Specify performance arc, recording context, pickups and pronunciation. Include estimated offsets from the script. Check a human read or generated audition before treating timing as measured. |
 | Multi-speaker production | Give each turn a stable speaker and segment link. Choose manual separate takes when a dialogue interface or matched voices are unavailable. |
 
-For manual work, hand off casting, audition and clean copy. Record important names and technical terms in a separate pronunciation list with a plain-language hint or an approved phonetic form. Give actors cues they can execute, such as holding a word before revealing a new fact. Keep delivery and pronunciation annotations out of caption-ready copy. [Voice Design documentation](https://elevenlabs.io/docs/eleven-creative/voices/voice-design)
+Supply paste-ready Voice Design and audition blocks separately, per performer when needed. An original Voice Design prompt for an instructional Short could read “Indonesian-speaking adult narrator with clear articulation and a friendly, matter-of-fact tone. Speak as if showing one person a small trick at a desk. Keep energy even and brighten slightly on the result.” Put sample lines in the audition block. Add important terms and approved pronunciation hints separately. Use human-readable notes for pickups and delivery. [Voice Design documentation](https://elevenlabs.io/docs/eleven-creative/voices/voice-design)
 
 ## Provider formatting
 
-When the user requests a TTS derivative, verify the exact model and interface in current official documentation. Record provider, model, interface, source URL, and verification date. The guidance checked on 30 November 2026 describes bracketed audio cues for Eleven v3 and v4 and excludes SSML break tags for those models. The Dialogue documentation describes per-turn cues. Treat those statements as model- and interface-specific, and confirm the current rules before work. [TTS best practices](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices) · [Text to Dialogue](https://elevenlabs.io/docs/overview/capabilities/text-to-dialogue)
+When the user requests model-specific text, check the exact model and interface in current official documentation before adding any cues. Record provider, model, interface, source URL, and verification date. Check narration and dialogue interfaces separately when both are requested. [TTS best practices](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices) · [Text to Dialogue](https://elevenlabs.io/docs/overview/capabilities/text-to-dialogue)
 
 Keep a model-specific text derivative separate from the exact clean turn list. When compatibility or access cannot be confirmed, record the unavailable status and reason, and hand off clean text with human-readable direction. The manual handoff requires no credentials in ShortForge. [Multi-speaker example](../assets/examples/horror-storytelling/voice.json)
 
-Export Voice Design and audition copy separately. Use clean narration as the recording source, expressive narration for per-segment direction, and the pronunciation notes for pickups. A version 2 provider derivative identifies the exact platform variant, segment and speaker, and keeps speech fragments separate from formatting cues. Review the cues against current documentation and compare an audition with the intended spoken line before reporting synthesis as tested. [Creative artifact contract](creative-contract.md)
+For a structured derivative, use the [creative contract](creative-contract.md) for exact turn and variant links. Manual handoff can end with prepared copy and recording notes. Mark any synthesis or audition as tested only with actual output and review evidence.

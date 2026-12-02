@@ -6,9 +6,11 @@ Copy the complete bundle into `.agents/skills/shortforge/` for Codex or `.claude
 
 ## Entry point and routing
 
-The entry point identifies whether the user wants a standalone deliverable, a new production project, or a resume or revision. A standalone request loads the relevant creative reference directly. For a persistent project, read workflow guidance, select or inspect the existing mode and stage, and load the references needed for the immediate stage. Use the CLI for durable approvals and state changes.
+The entry point resolves bundle resources from the discovered `SKILL.md` directory. The creator's workspace is the location for project data. If a read fails, disclose the actual limitation and give the useful partial or manual handoff that the available inputs support.
 
-The bundle includes nine stage reference modules. The entry point routes directly to the post-production and publishing guides. Read the creative and production contracts only for structured artifacts.
+Route quick standalone and focused multi-deliverable requests to the relevant stage guides. A focused request can return coordinated prose or tables. Route a new guided project, saved revision, resume, or project handoff through workflow and the current or affected stages. For a standalone handoff or revision, work directly from the supplied inputs. The intent selected here does not change the existing production modes. Use the CLI for durable approvals and state changes.
+
+The nine primary reference modules remain the entry points. Read profiles for settings and the creative or production contract for the structured record in scope. Open examples only for a concrete creative or implementation question. Consult command help for the operation being run. The optional storytelling playbook is linked from the script guide for harder arc, reveal, pacing, and compression decisions. This keeps a quick hook request on the shorter script guide.
 
 | Reference | Load when working on |
 |---|---|

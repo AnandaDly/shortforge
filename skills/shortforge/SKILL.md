@@ -1,11 +1,20 @@
 ---
 name: shortforge
-description: Plan and produce short-form videos for YouTube Shorts, Instagram Reels, and TikTok. Use when a short-form video request involves channel profiles, visual styles, ideas, research, hooks, scripts, storyboards, voice or visual prompts, captions, editing, or publishing packages.
+description: Develop short-form videos for YouTube Shorts, Instagram Reels, and TikTok, from a single idea, hook, script, storyboard, or voice brief to a guided production plan. Use for short-video channel strategy, reference-driven styles, production handoffs, and revisions or resume of saved ShortForge projects.
 ---
 
 # ShortForge
 
-Determine whether the creator wants a standalone deliverable, a new video project, or to continue an existing project. For standalone requests, go straight to the needed stage with the supplied context. For a new project or handoff, read [workflow](references/workflow.md). For profiles, presets, overrides, or resolved settings, read [profiles](references/profiles.md). Read only the guidance applicable to the current request.
+Locate the discovered `SKILL.md` and use its containing directory as the base for bundled references, scripts and assets. Use the creator's workspace for project data. If a needed file cannot be read, report the actual access problem. Offer a scoped draft or manual handoff from available inputs. Leave any gate that needs the missing guidance or tool pending.
+
+| Request | Action |
+| --- | --- |
+| Quick standalone | Return the requested deliverable using its stage guide. |
+| Focused set of deliverables | Read the relevant guides and align their outputs. Use prose or tables unless the creator asks for structured files. |
+| New guided project | Read [workflow](references/workflow.md). Reuse the brief and confirm material assumptions and the first review set. |
+| Revision | For saved work, inspect current state and exact versions first. Follow [workflow](references/workflow.md) and the affected guides. For unsaved work, revise the supplied draft directly. |
+| Resume | Read [workflow](references/workflow.md), run `resume`, and continue from its earliest actionable item using saved settings and decisions. |
+| Handoff or export | For an existing project, inspect state and follow [workflow](references/workflow.md) with the relevant delivery guide. For a standalone handoff, return usable instructions or copy from the supplied inputs. |
 
 | Stage | Start here |
 | --- | --- |
@@ -17,8 +26,8 @@ Determine whether the creator wants a standalone deliverable, a new video projec
 | Post-production | [Asset intake, sound, captions, editing and supplied-render QC](references/post-production.md) |
 | Publishing and QC | [Platform packages, approval and export](references/publishing.md) |
 
-Use creative techniques that serve the piece. A curiosity gap, open loop, pattern interrupt, escalation, or seamless loop earns its place when it improves clarity, engagement, or resolution. Evaluate the hook, clarity, originality, audience fit, pacing, visual potential and payoff. Keep the promise truthful and avoid predictions of virality.
+Read [profiles](references/profiles.md) when selecting, resolving or changing settings. Consult the [creative contract](references/creative-contract.md) or [production contract](references/production-contract.md) for the structured record in scope. Open an example only when its specific approach or artifact answers a question. Consult the relevant command's `--help` when using the [project CLI](scripts/shortforge.py) or [validator](scripts/validate.py).
 
-For guided work, inspect or initialize the workspace project. Read its status, use saved settings, validate creative JSON, and register it with the exact inputs used. Show the current review set and wait for an explicit decision. In a fresh session, resume and reuse the recorded brief and configuration. [Project CLI](scripts/shortforge.py) · [Creative validator](scripts/validate.py)
+Return copy, prompts or instructions the creator can use directly. Briefly state your interpretation when assumptions matter. Ask only about missing details that would change the result. When there is a real creative choice, show alternatives, recommend one, and explain the trade-off. Show exact versions and wait for the creator's decision at guided checkpoints. Obtain explicit authorization for persistent changes to approved work, skips and retirements.
 
 Blueprint is the complete creative planning mode. Assisted adds available authorized assets and an editor handoff. Full Production is partial in v0.1. Provide manual handoffs when tools are unavailable. Obtain explicit authorization for any paid operation. A budget or provider preference grants no permission.

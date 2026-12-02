@@ -4,6 +4,8 @@ Start from a brief with mode, targets, intended audience, creative goal, evidenc
 
 ## First use
 
+Ask only for missing details that materially change the result. Serve quick and focused standalone work from the supplied inputs with directly usable creative copy or tables. A request for several related deliverables does not imply a persistent project. For guided reviews, lead with the draft, material choices and any recommendation, then name the exact versions and decision required. Preserve unrelated approvals on revision and reuse saved settings on resume.
+
 Use normal conversation in Codex or Claude Code. For a new project, determine whether the creator wants to reuse an existing channel profile. Combine its values with the information already supplied. Ask only for relevant gaps among niche, audience, language, duration, platform, topic, visual style, and mode. Offer ideas when the topic is open. When the creator supplies references, offer a style choice drawn from accessible observations and carry the choice into the resolved brief. Show the brief, including assumptions and pending access, and obtain approval before moving ahead.
 
 A standalone request uses only the configuration and context that affect the requested artifact. It can finish independently of project creation or approval gates.
